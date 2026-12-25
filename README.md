@@ -8,19 +8,19 @@
 
 - **严谨的数据清洗与防泄露划分**：基于 CIFAR-10 数据集（原始 60,000 张图像），执行图像完整性检验、低方差/纯色异常样本过滤与 MD5 精确去重，再经分层采样构建 **20,000 张**平衡样本集（10 类 × 2,000 张），严格按 **80% 数据库集（Gallery，16,000 张） / 20% 查询集（Query，4,000 张）**分层划分。所有需要拟合的模块（ORB 视觉词典、PCA 降维矩阵、ResNet-50 领域微调模型）均**严格仅在 Gallery 内部拟合**，彻底杜绝数据泄露。
 - **三类传统图像特征全覆盖**：
-  - `color_hist`：全局 HSV 直方图 + $2 \times 2$ 空间网格 HSV 直方图 + RGB 通道直方图（$L_2$ 归一化）
-  - `lbp`：多尺度统一局部二值模式（Uniform LBP，$P=8,R=1$ 与 $P=16,R=2$，全局 + $2 \times 2$ 空间分块）
+  - `color_hist`：全局 HSV 直方图 + $`2 \times 2`$ 空间网格 HSV 直方图 + RGB 通道直方图（$`L_2`$ 归一化）
+  - `lbp`：多尺度统一局部二值模式（Uniform LBP，$`P=8, R=1`$ 与 $`P=16, R=2`$，全局 + $`2 \times 2`$ 空间分块）
   - `orb_bovw`：ORB 关键点描述子 + Gallery 拟合的 MiniBatch K-Means（256 视觉词）+ TF-IDF 视觉词袋特征
-  - `trad_combined`：三类 $L_2$ 归一化传统特征融合向量
+  - `trad_combined`：三类 $`L_2`$ 归一化传统特征融合向量
 - **多层级 CNN 深度特征与 GPU 微调**：
   - ImageNet 预训练 `ResNet-18`（512 维）与 `ResNet-50`（2048 维）全局平均池化（GAP）特征
   - Gallery 拟合的 PCA 降维特征：`resnet50_pca256`（256 维）、`resnet50_pca128`（128 维）
   - 基于 **NVIDIA GeForce RTX 4060 Laptop GPU（8 GB 显存）** 在 Gallery 内部（90%/10% 训练/验证划分）微调的领域自适应 `ResNet-50`（`resnet50_ft` 与 `resnet50_ft_pca256`）
 - **特征级与分数级双融合策略**：
-  - **特征级融合（Feature-level Fusion）**：加权拼接 $\text{Norm}([\sqrt{1-\alpha}\hat{\mathbf{f}}_{\text{trad}};\, \sqrt{\alpha}\hat{\mathbf{f}}_{\text{cnn}}])$
-  - **分数级融合（Score-level Fusion）**：单查询尺度归一化后加权融合 $S_{\text{final}} = \alpha \tilde{S}_{\text{cnn}} + (1-\alpha)\tilde{S}_{\text{trad}}$
+  - **特征级融合（Feature-level Fusion）**：加权拼接 $`\text{Norm}([\sqrt{1-\alpha}\,\hat{\mathbf{f}}_{\text{trad}};\, \sqrt{\alpha}\,\hat{\mathbf{f}}_{\text{cnn}}])`$
+  - **分数级融合（Score-level Fusion）**：单查询尺度归一化后加权融合 $`S_{\text{final}} = \alpha \tilde{S}_{\text{cnn}} + (1-\alpha)\tilde{S}_{\text{trad}}`$
 - **多距离度量与 Faiss 检索引擎**：同时支持余弦相似度（Cosine）、欧氏距离（Euclidean）、曼哈顿距离（Manhattan），并提供暴力穷举（Brute-Force）与 Faiss `FlatIP` / `IVF-Flat` / `HNSW` 索引性能对比。
-- **全方位定量评估与可视化交付**：自动评估 Precision@K、Recall@K、mAP、融合权重 $\alpha$ 曲线、10 类别精细对比、4 种图像增强扰动鲁棒性实验及典型成功/失败案例；提供 **Jupyter Notebook 交互演示**、**Streamlit Web 应用**与 **Markdown/Word 课程设计报告**。
+- **全方位定量评估与可视化交付**：自动评估 Precision@K、Recall@K、mAP、融合权重 $`\alpha`$ 曲线、10 类别精细对比、4 种图像增强扰动鲁棒性实验及典型成功/失败案例；提供 **Jupyter Notebook 交互演示**、**Streamlit Web 应用**与 **Markdown/Word 课程设计报告**。
 
 ---
 
@@ -139,7 +139,7 @@ uv run python scripts/03_extract_deep.py
 
 ### 步骤 4：全量定量检索实验与基准测试
 
-运行主对比实验、融合权重 $\alpha$ 扫描、三种距离度量对比、10 类别细粒度分析、Brute-Force 与 Faiss 索引加速测试、4 种图像扰动鲁棒性实验及典型检索案例筛选，输出全部结果至 `outputs/metrics/`。
+运行主对比实验、融合权重 $`\alpha`$ 扫描、三种距离度量对比、10 类别细粒度分析、Brute-Force 与 Faiss 索引加速测试、4 种图像扰动鲁棒性实验及典型检索案例筛选，输出全部结果至 `outputs/metrics/`。
 
 ```bash
 uv run python scripts/04_run_experiments.py
@@ -172,7 +172,7 @@ uv run streamlit run app/streamlit_app.py
 ```
 
 启动后在浏览器访问 `http://localhost:8501`，应用包含三大模块：
-1. **以图搜图检索演示**：支持从 Query 测试集按类别抽取或本地上传自定义 PNG/JPG 图像；实时切换 9 种特征/融合模式、调节融合权重 $\alpha$、选择余弦/欧氏/曼哈顿距离及 Brute-Force / Faiss 后端，并支持“传统 vs CNN vs 融合”同屏横向对比。
+1. **以图搜图检索演示**：支持从 Query 测试集按类别抽取或本地上传自定义 PNG/JPG 图像；实时切换 9 种特征/融合模式、调节融合权重 $`\alpha`$、选择余弦/欧氏/曼哈顿距离及 Brute-Force / Faiss 后端，并支持“传统 vs CNN vs 融合”同屏横向对比。
 2. **预处理与数据增强实验室**：交互展示尺寸缩放、RGB/HSV 色彩通道分解、几何增强（旋转、翻转、缩放）与像素增强（高斯噪声、模糊、对比度拉伸）效果。
 3. **定量实验分析看板**：直接浏览全部实验指标表与可视化分析图表，便于课程答辩展示。
 
@@ -190,7 +190,7 @@ uv run jupyter nbconvert --to notebook --execute --inplace notebooks/retrieval_d
 
 ## 6. 自动化测试与质量校验
 
-运行 `pytest` 验证数据清洗无泄露、特征维度与 $L_2$ 归一化精度、检索度量数学正确性及融合逻辑：
+运行 `pytest` 验证数据清洗无泄露、特征维度与 $`L_2`$ 归一化精度、检索度量数学正确性及融合逻辑：
 
 ```bash
 uv run pytest -v
@@ -214,11 +214,11 @@ uv run pytest -v
 | 预训练 ResNet-50 + PCA (`resnet50_pca128`) | 128 | 0.8338 | 0.8062 | 0.7926 | 0.0050 | 0.7352 | 0.5017 | 0.200 |
 | 微调 ResNet-50 (`resnet50_ft`) | 2048 | 0.9483 | 0.9490 | 0.9495 | 0.0059 | 0.9424 | 0.9580 | 2.930 |
 | 微调 ResNet-50 + PCA (`resnet50_ft_pca256`) | 256 | 0.9473 | 0.9501 | **0.9502** | **0.0059** | **0.9434** | **0.9592** | 0.303 |
-| 特征级融合（`resnet50 + trad_combined`, $\alpha=0.9$） | 3308 | 0.8333 | 0.7999 | 0.7843 | 0.0049 | 0.7231 | 0.4527 | 4.354 |
-| 分数级融合（`resnet50 + trad_combined`, $\alpha=0.9$） | — | 0.8330 | 0.7984 | 0.7831 | 0.0049 | 0.7218 | 0.4510 | 5.018 |
-| 特征级融合（`resnet50_ft + trad_combined`, $\alpha=0.9$） | 3308 | 0.9483 | 0.9493 | 0.9498 | 0.0059 | 0.9429 | 0.9579 | 4.271 |
-| 分数级融合（`resnet50_ft + trad_combined`, $\alpha=0.9$） | — | **0.9490** | 0.9499 | 0.9498 | 0.0059 | 0.9432 | 0.9578 | 4.801 |
+| 特征级融合（`resnet50 + trad_combined`, $`\alpha=0.9`$） | 3308 | 0.8333 | 0.7999 | 0.7843 | 0.0049 | 0.7231 | 0.4527 | 4.354 |
+| 分数级融合（`resnet50 + trad_combined`, $`\alpha=0.9`$） | — | 0.8330 | 0.7984 | 0.7831 | 0.0049 | 0.7218 | 0.4510 | 5.018 |
+| 特征级融合（`resnet50_ft + trad_combined`, $`\alpha=0.9`$） | 3308 | 0.9483 | 0.9493 | 0.9498 | 0.0059 | 0.9429 | 0.9579 | 4.271 |
+| 分数级融合（`resnet50_ft + trad_combined`, $`\alpha=0.9`$） | — | **0.9490** | 0.9499 | 0.9498 | 0.0059 | 0.9432 | 0.9578 | 4.801 |
 
-> **关键发现**：① PCA 降维兼具“去噪增精 + 降维提速”双重收益（`resnet50_ft_pca256` 取得最高整体 mAP **0.9592**，单次查询仅 **0.303 ms**）；② 在头部排序（Top-K）指标上，微调特征与传统特征融合表现尤为亮眼（$\alpha=0.3$ 特征级融合 P@1 达 **0.9540**，$\alpha=0.5$ 分数级融合 P@10 达 **0.9521**、mAP@10 达 **0.9475**，均超越纯 `resnet50_ft`）；③ 在 2048 维 `resnet50` 上启用 Faiss `HNSW` 索引可将查询延迟压低至 **0.346 ms**（加速 **8.23×**），同时保持 **99.86%** 的近似 Recall@10。
+> **关键发现**：① PCA 降维兼具“去噪增精 + 降维提速”双重收益（`resnet50_ft_pca256` 取得最高整体 mAP **0.9592**，单次查询仅 **0.303 ms**）；② 在头部排序（Top-K）指标上，微调特征与传统特征融合表现尤为亮眼（$`\alpha=0.3`$ 特征级融合 P@1 达 **0.9540**，$`\alpha=0.5`$ 分数级融合 P@10 达 **0.9521**、mAP@10 达 **0.9475**，均超越纯 `resnet50_ft`）；③ 在 2048 维 `resnet50` 上启用 Faiss `HNSW` 索引可将查询延迟压低至 **0.346 ms**（加速 **8.23×**），同时保持 **99.86%** 的近似 Recall@10。
 
 详细实验数据、消融分析、10 类别性能剖析、鲁棒性评估及检索案例解读请参见完整课程设计报告：[report/课程设计报告.md](report/课程设计报告.md) 与 [report/课程设计报告.docx](report/课程设计报告.docx)。

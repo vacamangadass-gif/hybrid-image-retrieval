@@ -218,9 +218,14 @@ LATEX_SYMBOLS = {
     r"\Rightarrow": "⇒",
     r"\leftrightarrow": "↔",
     r"\ell": "ℓ",
+    r"\ast": "∗",
     r"\dots": "…",
     r"\ldots": "…",
     r"\cdots": "⋯",
+    r"\lVert": "‖",
+    r"\rVert": "‖",
+    r"\lvert": "|",
+    r"\rvert": "|",
     r"\|": "‖",
     r"\%": "%",
     r"\,": " ",
@@ -232,7 +237,7 @@ LATEX_SYMBOLS = {
 }
 
 SUBSCRIPT_MAP = str.maketrans("0123456789+-=()ijkmn", "₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ᵢⱼₖₘₙ")
-SUPERSCRIPT_MAP = str.maketrans("0123456789+-=()nT", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿᵀ")
+SUPERSCRIPT_MAP = str.maketrans("0123456789+-=()nT*", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿᵀ∗")
 
 
 def _extract_braced(text: str, start: int) -> tuple[str, int]:
@@ -254,8 +259,13 @@ def latex_to_unicode(expr: str) -> str:
     """Convert common LaTeX math syntax into clean, publication-readable Unicode text."""
     s = expr.strip()
 
-    # Preserve literal set braces \{ and \} across brace-stripping
-    s = s.replace(r"\{", "⟪").replace(r"\}", "⟫")
+    # Preserve literal set braces \{, \}, \lbrace, \rbrace across brace-stripping
+    s = (
+        s.replace(r"\lbrace", "⟪")
+        .replace(r"\rbrace", "⟫")
+        .replace(r"\{", "⟪")
+        .replace(r"\}", "⟫")
+    )
 
     # Convert \begin{cases} ... \end{cases} into inline piecewise notation
     def _cases_repl(m: re.Match[str]) -> str:
@@ -337,16 +347,20 @@ def latex_to_unicode(expr: str) -> str:
 
     def _sup_repl(match: re.Match[str]) -> str:
         val = match.group(1) or match.group(2)
-        if val and all(ch in "0123456789+-=()nTᵀ" for ch in val):
+        if val and all(ch in "0123456789+-=()nTᵀ*∗" for ch in val):
             return val.translate(SUPERSCRIPT_MAP)
         return f"^{val}"
 
     s = re.sub(r"_\{([^{}]+)\}|_([A-Za-z0-9])", _sub_repl, s)
-    s = re.sub(r"\^\{([^{}]+)\}|\^([A-Za-z0-9ᵀ])", _sup_repl, s)
+    s = re.sub(r"\^\{([^{}]+)\}|\^([A-Za-z0-9ᵀ*∗])", _sup_repl, s)
 
     # Clean leftover grouping braces, then restore literal set braces
     s = s.replace("{", "").replace("}", "").replace("⟪", "{").replace("⟫", "}")
     s = re.sub(r"\s+", " ", s).strip()
+    # Tighten spacing inside norm/abs/set delimiters (e.g. ‖ h ‖₂ -> ‖h‖₂, | Q | -> |Q|)
+    s = re.sub(r"‖\s+([^‖]+?)\s+‖", r"‖\1‖", s)
+    s = re.sub(r"\|\s+([^|]+?)\s+\|", r"|\1|", s)
+    s = re.sub(r"\{\s+([^{};]+?)\s+\}", r"{\1}", s)
     return s
 
 
@@ -575,7 +589,7 @@ def render_architecture_diagram(output_png: Path) -> bool:
 # Inline Markdown Formatting Parser
 # ---------------------------------------------------------------------------
 INLINE_PATTERN = re.compile(
-    r"(\*\*[^*]+?\*\*|`[^`]+?`|\$[^$\n]+?\$|\*[^*\n]+?\*|\[[^\]]+?\]\([^)]+?\))"
+    r"(\$`[^`\n]+?`\$|\*\*(?:(?!\*\*).)+?\*\*|`[^`]+?`|\$[^$\n]+?\$|\*[^*\n]+?\*|\[[^\]]+?\]\([^)]+?\))"
 )
 
 
@@ -587,7 +601,7 @@ def add_formatted_runs(
     base_bold: bool = False,
     cn_font: str = FONT_BODY_CN,
 ) -> None:
-    """Parse bold, italic, inline code, inline math, and links into styled Runs."""
+    """Parse bold, italic, inline code, inline math ($`...`$ and $...$), and links into styled Runs."""
     pos = 0
     for match in INLINE_PATTERN.finditer(text):
         if match.start() > pos:
@@ -596,7 +610,19 @@ def add_formatted_runs(
             set_run_fonts(run, cn_font, FONT_LATIN, size_pt=base_size, bold=base_bold, color=base_color)
 
         token = match.group(0)
-        if token.startswith("**") and token.endswith("**"):
+        if token.startswith("$`") and token.endswith("`$"):
+            math_txt = latex_to_unicode(token[2:-2])
+            run = paragraph.add_run(math_txt)
+            set_run_fonts(
+                run,
+                FONT_BODY_CN,
+                FONT_LATIN,
+                size_pt=base_size,
+                bold=base_bold,
+                italic=False,
+                color=base_color,
+            )
+        elif token.startswith("**") and token.endswith("**"):
             inner = token[2:-2]
             add_formatted_runs(
                 paragraph,
@@ -944,12 +970,17 @@ def add_image_block(
 
 def add_display_formula(doc: Document, formula_lines: list[str]) -> None:
     raw = " ".join(line.strip() for line in formula_lines if line.strip())
-    # Detect optional trailing equation tag like \tag{4-1}
+    # Detect optional trailing equation tag: \tag{4-1} or \qquad \text{(4-1)}
     tag = ""
     tag_match = re.search(r"\\tag\{([^{}]+)\}", raw)
     if tag_match:
         tag = f"({tag_match.group(1)})"
         raw = raw[: tag_match.start()] + raw[tag_match.end() :]
+    else:
+        qtag_match = re.search(r"\\q?quad\s*\\text\{\((\d+[-–]\d+)\)\}\s*$", raw)
+        if qtag_match:
+            tag = f"({qtag_match.group(1)})"
+            raw = raw[: qtag_match.start()].strip()
 
     pretty = latex_to_unicode(raw)
     if tag:
@@ -1083,7 +1114,10 @@ def convert_markdown_to_docx(
                     i += 1
                 i += 1  # consume closing fence
 
-                if lang == "mermaid":
+                if lang == "math":
+                    add_display_formula(doc, block_lines)
+                    stats["formulas"] += 1
+                elif lang == "mermaid":
                     arch_idx += 1
                     arch_png = tmp_path / f"architecture_{arch_idx}.png"
                     if render_architecture_diagram(arch_png):
