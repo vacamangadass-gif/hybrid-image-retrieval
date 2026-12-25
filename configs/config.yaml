@@ -1,0 +1,114 @@
+project:
+  name: "基于传统特征与卷积神经网络融合的图像检索系统"
+  seed: 42
+
+paths:
+  data_raw: "data/raw"
+  data_processed: "data/processed"
+  artifacts_features: "artifacts/features"
+  artifacts_models: "artifacts/models"
+  artifacts_codebooks: "artifacts/codebooks"
+  artifacts_pca: "artifacts/pca"
+  outputs_metrics: "outputs/metrics"
+  outputs_figures: "outputs/figures"
+  report: "report"
+
+dataset:
+  name: "cifar10"
+  num_classes: 10
+  class_names:
+    - "airplane"
+    - "automobile"
+    - "bird"
+    - "cat"
+    - "deer"
+    - "dog"
+    - "frog"
+    - "horse"
+    - "ship"
+    - "truck"
+  class_names_zh:
+    - "飞机"
+    - "汽车"
+    - "鸟"
+    - "猫"
+    - "鹿"
+    - "狗"
+    - "青蛙"
+    - "马"
+    - "船"
+    - "卡车"
+  total_sample_size: 20000
+  samples_per_class: 2000
+  gallery_ratio: 0.8
+  min_image_std: 2.0
+  seed: 42
+  dataset_file: "data/processed/dataset.npz"
+  cleaning_report_file: "data/processed/cleaning_report.json"
+
+traditional:
+  image_size: 128
+  n_jobs: -1
+  color_hist:
+    hsv_global_bins: [16, 4, 4]
+    hsv_grid: [2, 2]
+    hsv_grid_bins: [8, 4, 4]
+    rgb_bins: 32
+  lbp:
+    scales:
+      - [8, 1]
+      - [16, 2]
+    grid: [2, 2]
+    method: "uniform"
+  orb_bovw:
+    nfeatures: 200
+    scale_factor: 1.2
+    edge_threshold: 10
+    patch_size: 15
+    fast_threshold: 5
+    n_clusters: 256
+    random_state: 42
+    codebook_file: "artifacts/codebooks/orb_bovw.joblib"
+
+deep:
+  image_size: 224
+  imagenet_mean: [0.485, 0.456, 0.406]
+  imagenet_std: [0.229, 0.224, 0.225]
+  batch_size: 128
+  num_workers: 4
+  device: "auto"
+  pca_dims: [256, 128]
+  finetune:
+    backbone: "resnet50"
+    epochs: 15
+    batch_size: 128
+    lr: 0.0003
+    weight_decay: 0.0001
+    val_ratio: 0.1
+    label_smoothing: 0.1
+    seed: 42
+    amp: true
+    weights_file: "artifacts/models/resnet50_ft.pt"
+    history_file: "artifacts/models/resnet50_ft_history.json"
+    pca_dim: 256
+
+retrieval:
+  top_k_list: [1, 5, 10, 20]
+  default_top_k: 10
+  distance_metrics: ["cosine", "euclidean", "manhattan"]
+  alpha_grid: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+  faiss:
+    ivf_nlist: 128
+    ivf_nprobe: 16
+    hnsw_m: 32
+    hnsw_ef_construction: 200
+    hnsw_ef_search: 64
+  robustness:
+    num_queries: 500
+    samples_per_class: 50
+    seed: 42
+    perturbations:
+      - "gaussian_noise"
+      - "gaussian_blur"
+      - "rotation_15"
+      - "contrast_shift"

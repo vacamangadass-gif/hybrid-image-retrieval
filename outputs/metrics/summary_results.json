@@ -1,0 +1,1449 @@
+{
+  "generated_at_utc": "2026-12-24T16:40:44.159287+00:00",
+  "total_runtime_sec": 771.84,
+  "dataset": {
+    "num_gallery": 16000,
+    "num_query": 4000,
+    "num_classes": 10,
+    "class_names": [
+      "airplane",
+      "automobile",
+      "bird",
+      "cat",
+      "deer",
+      "dog",
+      "frog",
+      "horse",
+      "ship",
+      "truck"
+    ]
+  },
+  "best_by_category": {
+    "best_traditional": {
+      "method": "lbp",
+      "feature_dim": 140,
+      "alpha": null,
+      "P@1": 0.26775,
+      "P@5": 0.2539,
+      "P@10": 0.24485,
+      "P@20": 0.233662,
+      "R@10": 0.00153,
+      "mAP@10": 0.139188,
+      "mAP@20": 0.114154,
+      "mAP": 0.142514,
+      "avg_latency_ms": 0.2044
+    },
+    "best_pretrained_cnn": {
+      "method": "resnet50_pca128",
+      "feature_dim": 128,
+      "alpha": null,
+      "P@1": 0.83375,
+      "P@5": 0.8062,
+      "P@10": 0.79255,
+      "P@20": 0.77515,
+      "R@10": 0.004953,
+      "mAP@10": 0.735221,
+      "mAP@20": 0.704597,
+      "mAP": 0.501733,
+      "avg_latency_ms": 0.199973
+    },
+    "best_finetuned_cnn": {
+      "method": "resnet50_ft_pca256",
+      "feature_dim": 256,
+      "alpha": null,
+      "P@1": 0.94725,
+      "P@5": 0.95005,
+      "P@10": 0.950175,
+      "P@20": 0.950175,
+      "R@10": 0.005939,
+      "mAP@10": 0.943383,
+      "mAP@20": 0.943113,
+      "mAP": 0.959155,
+      "avg_latency_ms": 0.302825
+    },
+    "best_feature_fusion": {
+      "method": "feature_fusion_resnet50_ft",
+      "feature_dim": 3308,
+      "alpha": 0.9,
+      "P@1": 0.94825,
+      "P@5": 0.9493,
+      "P@10": 0.94975,
+      "P@20": 0.949763,
+      "R@10": 0.005936,
+      "mAP@10": 0.942926,
+      "mAP@20": 0.942427,
+      "mAP": 0.957889,
+      "avg_latency_ms": 4.271291
+    },
+    "best_score_fusion": {
+      "method": "score_fusion_resnet50_ft",
+      "feature_dim": 3308,
+      "alpha": 0.9,
+      "P@1": 0.949,
+      "P@5": 0.9499,
+      "P@10": 0.949825,
+      "P@20": 0.950025,
+      "R@10": 0.005936,
+      "mAP@10": 0.943178,
+      "mAP@20": 0.942776,
+      "mAP": 0.957808,
+      "avg_latency_ms": 4.801067
+    },
+    "best_overall": {
+      "method": "resnet50_ft_pca256",
+      "feature_dim": 256,
+      "alpha": null,
+      "P@1": 0.94725,
+      "P@5": 0.95005,
+      "P@10": 0.950175,
+      "P@20": 0.950175,
+      "R@10": 0.005939,
+      "mAP@10": 0.943383,
+      "mAP@20": 0.943113,
+      "mAP": 0.959155,
+      "avg_latency_ms": 0.302825
+    }
+  },
+  "best_alphas": {
+    "color_hist + resnet50": {
+      "feature_fusion": {
+        "method": "feature_fusion_resnet50_color",
+        "best_alpha": 0.9,
+        "unrestricted_best_alpha": 1.0,
+        "mAP": 0.443512,
+        "P@10": 0.773375
+      },
+      "score_fusion": {
+        "method": "score_fusion_resnet50_color",
+        "best_alpha": 0.9,
+        "unrestricted_best_alpha": 1.0,
+        "mAP": 0.446634,
+        "P@10": 0.778
+      }
+    },
+    "trad_combined + resnet50": {
+      "feature_fusion": {
+        "method": "feature_fusion_resnet50",
+        "best_alpha": 0.9,
+        "unrestricted_best_alpha": 1.0,
+        "mAP": 0.452716,
+        "P@10": 0.784275
+      },
+      "score_fusion": {
+        "method": "score_fusion_resnet50",
+        "best_alpha": 0.9,
+        "unrestricted_best_alpha": 1.0,
+        "mAP": 0.450959,
+        "P@10": 0.7831
+      }
+    },
+    "trad_combined + resnet50_ft": {
+      "feature_fusion": {
+        "method": "feature_fusion_resnet50_ft",
+        "best_alpha": 0.9,
+        "unrestricted_best_alpha": 1.0,
+        "mAP": 0.957889,
+        "P@10": 0.94975
+      },
+      "score_fusion": {
+        "method": "score_fusion_resnet50_ft",
+        "best_alpha": 0.9,
+        "unrestricted_best_alpha": 1.0,
+        "mAP": 0.957808,
+        "P@10": 0.949825
+      }
+    }
+  },
+  "feature_fusion_best_definition": {
+    "source_method": "feature_fusion_resnet50",
+    "pair": "trad_combined + resnet50",
+    "alpha": 0.9,
+    "dim": 3308
+  },
+  "main_comparison": [
+    {
+      "method": "color_hist",
+      "category": "traditional",
+      "feature_dim": 864,
+      "metric": "cosine",
+      "alpha": null,
+      "P@1": 0.31775,
+      "P@5": 0.2617,
+      "P@10": 0.24525,
+      "P@20": 0.230012,
+      "R@1": 0.000199,
+      "R@5": 0.000818,
+      "R@10": 0.001533,
+      "R@20": 0.002875,
+      "mAP@10": 0.144106,
+      "mAP@20": 0.113289,
+      "mAP": 0.137403,
+      "avg_latency_ms": 1.064612,
+      "batch_latency_ms": 0.154071,
+      "extract_gallery_sec": 0.8913,
+      "extract_query_sec": 0.0788
+    },
+    {
+      "method": "lbp",
+      "category": "traditional",
+      "feature_dim": 140,
+      "metric": "cosine",
+      "alpha": null,
+      "P@1": 0.26775,
+      "P@5": 0.2539,
+      "P@10": 0.24485,
+      "P@20": 0.233662,
+      "R@1": 0.000167,
+      "R@5": 0.000793,
+      "R@10": 0.00153,
+      "R@20": 0.002921,
+      "mAP@10": 0.139188,
+      "mAP@20": 0.114154,
+      "mAP": 0.142514,
+      "avg_latency_ms": 0.2044,
+      "batch_latency_ms": 0.140158,
+      "extract_gallery_sec": 4.2184,
+      "extract_query_sec": 1.0718
+    },
+    {
+      "method": "orb_bovw",
+      "category": "traditional",
+      "feature_dim": 256,
+      "metric": "cosine",
+      "alpha": null,
+      "P@1": 0.17425,
+      "P@5": 0.15725,
+      "P@10": 0.151025,
+      "P@20": 0.148138,
+      "R@1": 0.000109,
+      "R@5": 0.000491,
+      "R@10": 0.000944,
+      "R@20": 0.001852,
+      "mAP@10": 0.068599,
+      "mAP@20": 0.051986,
+      "mAP": 0.112724,
+      "avg_latency_ms": 0.322113,
+      "batch_latency_ms": 0.112052,
+      "extract_gallery_sec": 4.496,
+      "extract_query_sec": 0.3467
+    },
+    {
+      "method": "trad_combined",
+      "category": "traditional",
+      "feature_dim": 1260,
+      "metric": "cosine",
+      "alpha": null,
+      "P@1": 0.33075,
+      "P@5": 0.28145,
+      "P@10": 0.26275,
+      "P@20": 0.246025,
+      "R@1": 0.000207,
+      "R@5": 0.00088,
+      "R@10": 0.001642,
+      "R@20": 0.003075,
+      "mAP@10": 0.157266,
+      "mAP@20": 0.125027,
+      "mAP": 0.140189,
+      "avg_latency_ms": 1.567958,
+      "batch_latency_ms": 0.179152,
+      "extract_gallery_sec": 9.7143,
+      "extract_query_sec": 1.5178
+    },
+    {
+      "method": "resnet18",
+      "category": "deep_pretrained",
+      "feature_dim": 512,
+      "metric": "cosine",
+      "alpha": null,
+      "P@1": 0.78625,
+      "P@5": 0.7513,
+      "P@10": 0.7268,
+      "P@20": 0.702887,
+      "R@1": 0.000491,
+      "R@5": 0.002348,
+      "R@10": 0.004543,
+      "R@20": 0.008786,
+      "mAP@10": 0.652344,
+      "mAP@20": 0.610593,
+      "mAP": 0.384916,
+      "avg_latency_ms": 0.620475,
+      "batch_latency_ms": 0.145223,
+      "extract_gallery_sec": 5.2782,
+      "extract_query_sec": 1.3023
+    },
+    {
+      "method": "resnet50",
+      "category": "deep_pretrained",
+      "feature_dim": 2048,
+      "metric": "cosine",
+      "alpha": null,
+      "P@1": 0.8295,
+      "P@5": 0.80265,
+      "P@10": 0.7852,
+      "P@20": 0.766,
+      "R@1": 0.000518,
+      "R@5": 0.002508,
+      "R@10": 0.004908,
+      "R@20": 0.009575,
+      "mAP@10": 0.724462,
+      "mAP@20": 0.690328,
+      "mAP": 0.456563,
+      "avg_latency_ms": 3.022665,
+      "batch_latency_ms": 0.235463,
+      "extract_gallery_sec": 15.0685,
+      "extract_query_sec": 3.6995
+    },
+    {
+      "method": "resnet50_pca256",
+      "category": "deep_pca",
+      "feature_dim": 256,
+      "metric": "cosine",
+      "alpha": null,
+      "P@1": 0.8375,
+      "P@5": 0.80975,
+      "P@10": 0.7945,
+      "P@20": 0.776662,
+      "R@1": 0.000523,
+      "R@5": 0.00253,
+      "R@10": 0.004966,
+      "R@20": 0.009708,
+      "mAP@10": 0.738066,
+      "mAP@20": 0.706305,
+      "mAP": 0.498053,
+      "avg_latency_ms": 0.267307,
+      "batch_latency_ms": 0.125755,
+      "extract_gallery_sec": 1.8875,
+      "extract_query_sec": 0.0161
+    },
+    {
+      "method": "resnet50_pca128",
+      "category": "deep_pca",
+      "feature_dim": 128,
+      "metric": "cosine",
+      "alpha": null,
+      "P@1": 0.83375,
+      "P@5": 0.8062,
+      "P@10": 0.79255,
+      "P@20": 0.77515,
+      "R@1": 0.000521,
+      "R@5": 0.002519,
+      "R@10": 0.004953,
+      "R@20": 0.009689,
+      "mAP@10": 0.735221,
+      "mAP@20": 0.704597,
+      "mAP": 0.501733,
+      "avg_latency_ms": 0.199973,
+      "batch_latency_ms": 0.111395,
+      "extract_gallery_sec": 0.9325,
+      "extract_query_sec": 0.0088
+    },
+    {
+      "method": "resnet50_ft",
+      "category": "deep_finetuned",
+      "feature_dim": 2048,
+      "metric": "cosine",
+      "alpha": null,
+      "P@1": 0.94825,
+      "P@5": 0.94895,
+      "P@10": 0.949525,
+      "P@20": 0.949612,
+      "R@1": 0.000593,
+      "R@5": 0.002965,
+      "R@10": 0.005935,
+      "R@20": 0.01187,
+      "mAP@10": 0.942409,
+      "mAP@20": 0.941986,
+      "mAP": 0.957964,
+      "avg_latency_ms": 2.929781,
+      "batch_latency_ms": 0.222141,
+      "extract_gallery_sec": 14.9428,
+      "extract_query_sec": 3.713
+    },
+    {
+      "method": "resnet50_ft_pca256",
+      "category": "deep_finetuned_pca",
+      "feature_dim": 256,
+      "metric": "cosine",
+      "alpha": null,
+      "P@1": 0.94725,
+      "P@5": 0.95005,
+      "P@10": 0.950175,
+      "P@20": 0.950175,
+      "R@1": 0.000592,
+      "R@5": 0.002969,
+      "R@10": 0.005939,
+      "R@20": 0.011877,
+      "mAP@10": 0.943383,
+      "mAP@20": 0.943113,
+      "mAP": 0.959155,
+      "avg_latency_ms": 0.302825,
+      "batch_latency_ms": 0.113152,
+      "extract_gallery_sec": 1.3217,
+      "extract_query_sec": 0.0142
+    },
+    {
+      "method": "feature_fusion_resnet50_color",
+      "category": "feature_fusion",
+      "feature_dim": 2912,
+      "metric": "cosine",
+      "alpha": 0.9,
+      "P@1": 0.8235,
+      "P@5": 0.7908,
+      "P@10": 0.773375,
+      "P@20": 0.752437,
+      "R@1": 0.000515,
+      "R@5": 0.002471,
+      "R@10": 0.004834,
+      "R@20": 0.009405,
+      "mAP@10": 0.709387,
+      "mAP@20": 0.673117,
+      "mAP": 0.443512,
+      "avg_latency_ms": 3.871744,
+      "batch_latency_ms": 0.281556,
+      "extract_gallery_sec": 15.9598,
+      "extract_query_sec": 3.7783
+    },
+    {
+      "method": "score_fusion_resnet50_color",
+      "category": "score_fusion",
+      "feature_dim": 2912,
+      "metric": "cosine",
+      "alpha": 0.9,
+      "P@1": 0.8315,
+      "P@5": 0.79525,
+      "P@10": 0.778,
+      "P@20": 0.75665,
+      "R@1": 0.00052,
+      "R@5": 0.002485,
+      "R@10": 0.004863,
+      "R@20": 0.009458,
+      "mAP@10": 0.715501,
+      "mAP@20": 0.678777,
+      "mAP": 0.446634,
+      "avg_latency_ms": 4.144257,
+      "batch_latency_ms": 0.494837,
+      "extract_gallery_sec": 15.9598,
+      "extract_query_sec": 3.7783
+    },
+    {
+      "method": "feature_fusion_resnet50",
+      "category": "feature_fusion",
+      "feature_dim": 3308,
+      "metric": "cosine",
+      "alpha": 0.9,
+      "P@1": 0.83325,
+      "P@5": 0.79985,
+      "P@10": 0.784275,
+      "P@20": 0.7637,
+      "R@1": 0.000521,
+      "R@5": 0.0025,
+      "R@10": 0.004902,
+      "R@20": 0.009546,
+      "mAP@10": 0.723094,
+      "mAP@20": 0.687201,
+      "mAP": 0.452716,
+      "avg_latency_ms": 4.35375,
+      "batch_latency_ms": 0.312941,
+      "extract_gallery_sec": 24.7828,
+      "extract_query_sec": 5.2173
+    },
+    {
+      "method": "score_fusion_resnet50",
+      "category": "score_fusion",
+      "feature_dim": 3308,
+      "metric": "cosine",
+      "alpha": 0.9,
+      "P@1": 0.833,
+      "P@5": 0.7984,
+      "P@10": 0.7831,
+      "P@20": 0.7623,
+      "R@1": 0.000521,
+      "R@5": 0.002495,
+      "R@10": 0.004894,
+      "R@20": 0.009529,
+      "mAP@10": 0.721849,
+      "mAP@20": 0.685623,
+      "mAP": 0.450959,
+      "avg_latency_ms": 5.017601,
+      "batch_latency_ms": 0.512158,
+      "extract_gallery_sec": 24.7828,
+      "extract_query_sec": 5.2173
+    },
+    {
+      "method": "feature_fusion_resnet50_ft",
+      "category": "feature_fusion",
+      "feature_dim": 3308,
+      "metric": "cosine",
+      "alpha": 0.9,
+      "P@1": 0.94825,
+      "P@5": 0.9493,
+      "P@10": 0.94975,
+      "P@20": 0.949763,
+      "R@1": 0.000593,
+      "R@5": 0.002967,
+      "R@10": 0.005936,
+      "R@20": 0.011872,
+      "mAP@10": 0.942926,
+      "mAP@20": 0.942427,
+      "mAP": 0.957889,
+      "avg_latency_ms": 4.271291,
+      "batch_latency_ms": 0.323964,
+      "extract_gallery_sec": 24.6571,
+      "extract_query_sec": 5.2308
+    },
+    {
+      "method": "score_fusion_resnet50_ft",
+      "category": "score_fusion",
+      "feature_dim": 3308,
+      "metric": "cosine",
+      "alpha": 0.9,
+      "P@1": 0.949,
+      "P@5": 0.9499,
+      "P@10": 0.949825,
+      "P@20": 0.950025,
+      "R@1": 0.000593,
+      "R@5": 0.002968,
+      "R@10": 0.005936,
+      "R@20": 0.011875,
+      "mAP@10": 0.943178,
+      "mAP@20": 0.942776,
+      "mAP": 0.957808,
+      "avg_latency_ms": 4.801067,
+      "batch_latency_ms": 0.513562,
+      "extract_gallery_sec": 24.6571,
+      "extract_query_sec": 5.2308
+    }
+  ],
+  "distance_metrics_summary": [
+    {
+      "method": "color_hist",
+      "metric": "cosine",
+      "feature_dim": 864,
+      "P@1": 0.31775,
+      "P@5": 0.2617,
+      "P@10": 0.24525,
+      "P@20": 0.230012,
+      "R@10": 0.001533,
+      "mAP@10": 0.144106,
+      "mAP@20": 0.113289,
+      "mAP": 0.137403,
+      "avg_latency_ms": 1.117586,
+      "batch_latency_ms": 0.205731
+    },
+    {
+      "method": "color_hist",
+      "metric": "euclidean",
+      "feature_dim": 864,
+      "P@1": 0.31775,
+      "P@5": 0.2617,
+      "P@10": 0.24525,
+      "P@20": 0.230012,
+      "R@10": 0.001533,
+      "mAP@10": 0.144106,
+      "mAP@20": 0.113289,
+      "mAP": 0.137403,
+      "avg_latency_ms": 24.944338,
+      "batch_latency_ms": 0.335845
+    },
+    {
+      "method": "color_hist",
+      "metric": "manhattan",
+      "feature_dim": 864,
+      "P@1": 0.328,
+      "P@5": 0.27375,
+      "P@10": 0.255375,
+      "P@20": 0.240637,
+      "R@10": 0.001596,
+      "mAP@10": 0.153638,
+      "mAP@20": 0.122575,
+      "mAP": 0.145903,
+      "avg_latency_ms": 25.33008,
+      "batch_latency_ms": 2.584165
+    },
+    {
+      "method": "lbp",
+      "metric": "cosine",
+      "feature_dim": 140,
+      "P@1": 0.26775,
+      "P@5": 0.2539,
+      "P@10": 0.24485,
+      "P@20": 0.233662,
+      "R@10": 0.00153,
+      "mAP@10": 0.139188,
+      "mAP@20": 0.114154,
+      "mAP": 0.142514,
+      "avg_latency_ms": 0.195814,
+      "batch_latency_ms": 0.124954
+    },
+    {
+      "method": "lbp",
+      "metric": "euclidean",
+      "feature_dim": 140,
+      "P@1": 0.26775,
+      "P@5": 0.2539,
+      "P@10": 0.24485,
+      "P@20": 0.233675,
+      "R@10": 0.00153,
+      "mAP@10": 0.139191,
+      "mAP@20": 0.114161,
+      "mAP": 0.142514,
+      "avg_latency_ms": 4.377482,
+      "batch_latency_ms": 0.254148
+    },
+    {
+      "method": "lbp",
+      "metric": "manhattan",
+      "feature_dim": 140,
+      "P@1": 0.2805,
+      "P@5": 0.2578,
+      "P@10": 0.247375,
+      "P@20": 0.236112,
+      "R@10": 0.001546,
+      "mAP@10": 0.14173,
+      "mAP@20": 0.116407,
+      "mAP": 0.144923,
+      "avg_latency_ms": 4.203485,
+      "batch_latency_ms": 0.488861
+    },
+    {
+      "method": "trad_combined",
+      "metric": "cosine",
+      "feature_dim": 1260,
+      "P@1": 0.33075,
+      "P@5": 0.28145,
+      "P@10": 0.26275,
+      "P@20": 0.246025,
+      "R@10": 0.001642,
+      "mAP@10": 0.157266,
+      "mAP@20": 0.125027,
+      "mAP": 0.140189,
+      "avg_latency_ms": 2.136971,
+      "batch_latency_ms": 0.304248
+    },
+    {
+      "method": "trad_combined",
+      "metric": "euclidean",
+      "feature_dim": 1260,
+      "P@1": 0.33075,
+      "P@5": 0.28145,
+      "P@10": 0.26275,
+      "P@20": 0.246025,
+      "R@10": 0.001642,
+      "mAP@10": 0.157266,
+      "mAP@20": 0.125027,
+      "mAP": 0.140189,
+      "avg_latency_ms": 36.693589,
+      "batch_latency_ms": 0.513035
+    },
+    {
+      "method": "trad_combined",
+      "metric": "manhattan",
+      "feature_dim": 1260,
+      "P@1": 0.36025,
+      "P@5": 0.3005,
+      "P@10": 0.282025,
+      "P@20": 0.2663,
+      "R@10": 0.001763,
+      "mAP@10": 0.17403,
+      "mAP@20": 0.140535,
+      "mAP": 0.149234,
+      "avg_latency_ms": 37.355912,
+      "batch_latency_ms": 3.570754
+    },
+    {
+      "method": "resnet50",
+      "metric": "cosine",
+      "feature_dim": 2048,
+      "P@1": 0.8295,
+      "P@5": 0.80265,
+      "P@10": 0.7852,
+      "P@20": 0.766,
+      "R@10": 0.004908,
+      "mAP@10": 0.724462,
+      "mAP@20": 0.690328,
+      "mAP": 0.456563,
+      "avg_latency_ms": 2.770306,
+      "batch_latency_ms": 0.305876
+    },
+    {
+      "method": "resnet50",
+      "metric": "euclidean",
+      "feature_dim": 2048,
+      "P@1": 0.8295,
+      "P@5": 0.80265,
+      "P@10": 0.7852,
+      "P@20": 0.766,
+      "R@10": 0.004908,
+      "mAP@10": 0.724462,
+      "mAP@20": 0.690328,
+      "mAP": 0.456563,
+      "avg_latency_ms": 58.395025,
+      "batch_latency_ms": 0.588951
+    },
+    {
+      "method": "resnet50",
+      "metric": "manhattan",
+      "feature_dim": 2048,
+      "P@1": 0.83225,
+      "P@5": 0.7923,
+      "P@10": 0.77385,
+      "P@20": 0.752475,
+      "R@10": 0.004837,
+      "mAP@10": 0.719323,
+      "mAP@20": 0.683917,
+      "mAP": 0.387043,
+      "avg_latency_ms": 58.589877,
+      "batch_latency_ms": 5.449027
+    },
+    {
+      "method": "feature_fusion_best",
+      "metric": "cosine",
+      "feature_dim": 3308,
+      "P@1": 0.83325,
+      "P@5": 0.79985,
+      "P@10": 0.784275,
+      "P@20": 0.7637,
+      "R@10": 0.004902,
+      "mAP@10": 0.723094,
+      "mAP@20": 0.687201,
+      "mAP": 0.452716,
+      "avg_latency_ms": 4.239688,
+      "batch_latency_ms": 0.407842
+    },
+    {
+      "method": "feature_fusion_best",
+      "metric": "euclidean",
+      "feature_dim": 3308,
+      "P@1": 0.83325,
+      "P@5": 0.79985,
+      "P@10": 0.784275,
+      "P@20": 0.7637,
+      "R@10": 0.004902,
+      "mAP@10": 0.723094,
+      "mAP@20": 0.687202,
+      "mAP": 0.452716,
+      "avg_latency_ms": 94.064356,
+      "batch_latency_ms": 0.701591
+    },
+    {
+      "method": "feature_fusion_best",
+      "metric": "manhattan",
+      "feature_dim": 3308,
+      "P@1": 0.825,
+      "P@5": 0.783,
+      "P@10": 0.762475,
+      "P@20": 0.7388,
+      "R@10": 0.004765,
+      "mAP@10": 0.702986,
+      "mAP@20": 0.664692,
+      "mAP": 0.379924,
+      "avg_latency_ms": 96.23672,
+      "batch_latency_ms": 8.750531
+    }
+  ],
+  "per_class_highlights": {
+    "feature_fusion_source": "feature_fusion_resnet50_ft",
+    "score_fusion_source": "score_fusion_resnet50_ft",
+    "pretrained_fusion_per_class": {
+      "feature_fusion_resnet50": [
+        {
+          "class_id": 0,
+          "class_name": "airplane",
+          "num_queries": 400,
+          "P@10": 0.7705,
+          "R@10": 0.004816,
+          "mAP@10": 0.710533,
+          "mAP": 0.399358
+        },
+        {
+          "class_id": 1,
+          "class_name": "automobile",
+          "num_queries": 400,
+          "P@10": 0.8685,
+          "R@10": 0.005428,
+          "mAP@10": 0.823816,
+          "mAP": 0.593166
+        },
+        {
+          "class_id": 2,
+          "class_name": "bird",
+          "num_queries": 400,
+          "P@10": 0.7065,
+          "R@10": 0.004416,
+          "mAP@10": 0.649663,
+          "mAP": 0.308755
+        },
+        {
+          "class_id": 3,
+          "class_name": "cat",
+          "num_queries": 400,
+          "P@10": 0.64325,
+          "R@10": 0.00402,
+          "mAP@10": 0.547171,
+          "mAP": 0.347499
+        },
+        {
+          "class_id": 4,
+          "class_name": "deer",
+          "num_queries": 400,
+          "P@10": 0.7105,
+          "R@10": 0.004441,
+          "mAP@10": 0.633837,
+          "mAP": 0.400972
+        },
+        {
+          "class_id": 5,
+          "class_name": "dog",
+          "num_queries": 400,
+          "P@10": 0.7585,
+          "R@10": 0.004741,
+          "mAP@10": 0.69097,
+          "mAP": 0.390411
+        },
+        {
+          "class_id": 6,
+          "class_name": "frog",
+          "num_queries": 400,
+          "P@10": 0.826,
+          "R@10": 0.005163,
+          "mAP@10": 0.762226,
+          "mAP": 0.483079
+        },
+        {
+          "class_id": 7,
+          "class_name": "horse",
+          "num_queries": 400,
+          "P@10": 0.811,
+          "R@10": 0.005069,
+          "mAP@10": 0.758964,
+          "mAP": 0.456572
+        },
+        {
+          "class_id": 8,
+          "class_name": "ship",
+          "num_queries": 400,
+          "P@10": 0.86325,
+          "R@10": 0.005395,
+          "mAP@10": 0.814709,
+          "mAP": 0.535338
+        },
+        {
+          "class_id": 9,
+          "class_name": "truck",
+          "num_queries": 400,
+          "P@10": 0.88475,
+          "R@10": 0.00553,
+          "mAP@10": 0.839053,
+          "mAP": 0.612012
+        }
+      ],
+      "score_fusion_resnet50": [
+        {
+          "class_id": 0,
+          "class_name": "airplane",
+          "num_queries": 400,
+          "P@10": 0.76725,
+          "R@10": 0.004795,
+          "mAP@10": 0.707974,
+          "mAP": 0.395419
+        },
+        {
+          "class_id": 1,
+          "class_name": "automobile",
+          "num_queries": 400,
+          "P@10": 0.86525,
+          "R@10": 0.005408,
+          "mAP@10": 0.819952,
+          "mAP": 0.590371
+        },
+        {
+          "class_id": 2,
+          "class_name": "bird",
+          "num_queries": 400,
+          "P@10": 0.70525,
+          "R@10": 0.004408,
+          "mAP@10": 0.648132,
+          "mAP": 0.306662
+        },
+        {
+          "class_id": 3,
+          "class_name": "cat",
+          "num_queries": 400,
+          "P@10": 0.644,
+          "R@10": 0.004025,
+          "mAP@10": 0.547406,
+          "mAP": 0.346714
+        },
+        {
+          "class_id": 4,
+          "class_name": "deer",
+          "num_queries": 400,
+          "P@10": 0.711,
+          "R@10": 0.004444,
+          "mAP@10": 0.633034,
+          "mAP": 0.399424
+        },
+        {
+          "class_id": 5,
+          "class_name": "dog",
+          "num_queries": 400,
+          "P@10": 0.75525,
+          "R@10": 0.00472,
+          "mAP@10": 0.688849,
+          "mAP": 0.389215
+        },
+        {
+          "class_id": 6,
+          "class_name": "frog",
+          "num_queries": 400,
+          "P@10": 0.826,
+          "R@10": 0.005162,
+          "mAP@10": 0.762655,
+          "mAP": 0.481636
+        },
+        {
+          "class_id": 7,
+          "class_name": "horse",
+          "num_queries": 400,
+          "P@10": 0.80975,
+          "R@10": 0.005061,
+          "mAP@10": 0.757224,
+          "mAP": 0.455854
+        },
+        {
+          "class_id": 8,
+          "class_name": "ship",
+          "num_queries": 400,
+          "P@10": 0.86275,
+          "R@10": 0.005392,
+          "mAP@10": 0.814908,
+          "mAP": 0.532984
+        },
+        {
+          "class_id": 9,
+          "class_name": "truck",
+          "num_queries": 400,
+          "P@10": 0.8845,
+          "R@10": 0.005528,
+          "mAP@10": 0.838359,
+          "mAP": 0.611307
+        }
+      ]
+    },
+    "top_color_reliant_classes": [
+      {
+        "class_name": "truck",
+        "color_hist_mAP": 0.172702,
+        "trad_combined_mAP": 0.178562,
+        "resnet50_mAP": 0.611949
+      },
+      {
+        "class_name": "ship",
+        "color_hist_mAP": 0.162323,
+        "trad_combined_mAP": 0.163131,
+        "resnet50_mAP": 0.539731
+      },
+      {
+        "class_name": "automobile",
+        "color_hist_mAP": 0.157796,
+        "trad_combined_mAP": 0.157567,
+        "resnet50_mAP": 0.597497
+      },
+      {
+        "class_name": "frog",
+        "color_hist_mAP": 0.154172,
+        "trad_combined_mAP": 0.159527,
+        "resnet50_mAP": 0.486412
+      }
+    ],
+    "top_semantic_gain_classes": [
+      {
+        "class_name": "automobile",
+        "trad_combined_mAP": 0.157567,
+        "resnet50_mAP": 0.597497,
+        "delta_mAP": 0.43993
+      },
+      {
+        "class_name": "truck",
+        "trad_combined_mAP": 0.178562,
+        "resnet50_mAP": 0.611949,
+        "delta_mAP": 0.433386
+      },
+      {
+        "class_name": "ship",
+        "trad_combined_mAP": 0.163131,
+        "resnet50_mAP": 0.539731,
+        "delta_mAP": 0.3766
+      },
+      {
+        "class_name": "frog",
+        "trad_combined_mAP": 0.159527,
+        "resnet50_mAP": 0.486412,
+        "delta_mAP": 0.326885
+      }
+    ]
+  },
+  "index_benchmark_summary": [
+    {
+      "feature": "resnet50",
+      "feature_dim": 2048,
+      "backend": "brute_force",
+      "index_params": "{\"backend\": \"brute_force\", \"metric\": \"cosine\"}",
+      "build_time_sec": 0.060369,
+      "avg_latency_ms": 2.846493,
+      "batch_latency_ms": 0.249743,
+      "speedup_vs_bf": 1.0,
+      "Recall@10": 1.0,
+      "Recall@20": 1.0,
+      "P@10": 0.7852,
+      "mAP@10": 0.724462,
+      "memory_mb": 125.0
+    },
+    {
+      "feature": "resnet50",
+      "feature_dim": 2048,
+      "backend": "faiss_flat",
+      "index_params": "{\"backend\": \"faiss_flat\", \"metric\": \"cosine\"}",
+      "build_time_sec": 0.109889,
+      "avg_latency_ms": 5.730924,
+      "batch_latency_ms": 0.131526,
+      "speedup_vs_bf": 0.49669,
+      "Recall@10": 1.0,
+      "Recall@20": 1.0,
+      "P@10": 0.7852,
+      "mAP@10": 0.724462,
+      "memory_mb": 125.000043
+    },
+    {
+      "feature": "resnet50",
+      "feature_dim": 2048,
+      "backend": "faiss_ivf",
+      "index_params": "{\"backend\": \"faiss_ivf\", \"metric\": \"cosine\", \"nlist\": 128, \"nprobe\": 16}",
+      "build_time_sec": 0.494243,
+      "avg_latency_ms": 0.826102,
+      "batch_latency_ms": 0.164124,
+      "speedup_vs_bf": 3.445694,
+      "Recall@10": 0.983375,
+      "Recall@20": 0.978737,
+      "P@10": 0.78535,
+      "mAP@10": 0.724961,
+      "memory_mb": 126.123179
+    },
+    {
+      "feature": "resnet50",
+      "feature_dim": 2048,
+      "backend": "faiss_hnsw",
+      "index_params": "{\"backend\": \"faiss_hnsw\", \"metric\": \"cosine\", \"M\": 32, \"efConstruction\": 200, \"efSearch\": 64}",
+      "build_time_sec": 2.152358,
+      "avg_latency_ms": 0.346051,
+      "batch_latency_ms": 0.080831,
+      "speedup_vs_bf": 8.225642,
+      "Recall@10": 0.9986,
+      "Recall@20": 0.9972,
+      "P@10": 0.785225,
+      "mAP@10": 0.724554,
+      "memory_mb": 129.153536
+    },
+    {
+      "feature": "resnet50_pca256",
+      "feature_dim": 256,
+      "backend": "brute_force",
+      "index_params": "{\"backend\": \"brute_force\", \"metric\": \"cosine\"}",
+      "build_time_sec": 0.011706,
+      "avg_latency_ms": 0.317668,
+      "batch_latency_ms": 0.124011,
+      "speedup_vs_bf": 1.0,
+      "Recall@10": 1.0,
+      "Recall@20": 1.0,
+      "P@10": 0.7945,
+      "mAP@10": 0.738066,
+      "memory_mb": 15.625
+    },
+    {
+      "feature": "resnet50_pca256",
+      "feature_dim": 256,
+      "backend": "faiss_flat",
+      "index_params": "{\"backend\": \"faiss_flat\", \"metric\": \"cosine\"}",
+      "build_time_sec": 0.011266,
+      "avg_latency_ms": 0.400213,
+      "batch_latency_ms": 0.021595,
+      "speedup_vs_bf": 0.793748,
+      "Recall@10": 1.0,
+      "Recall@20": 1.0,
+      "P@10": 0.7945,
+      "mAP@10": 0.738066,
+      "memory_mb": 15.625043
+    },
+    {
+      "feature": "resnet50_pca256",
+      "feature_dim": 256,
+      "backend": "faiss_ivf",
+      "index_params": "{\"backend\": \"faiss_ivf\", \"metric\": \"cosine\", \"nlist\": 128, \"nprobe\": 16}",
+      "build_time_sec": 0.072375,
+      "avg_latency_ms": 0.139465,
+      "batch_latency_ms": 0.009176,
+      "speedup_vs_bf": 2.277766,
+      "Recall@10": 0.988975,
+      "Recall@20": 0.985313,
+      "P@10": 0.79515,
+      "mAP@10": 0.739036,
+      "memory_mb": 15.873179
+    },
+    {
+      "feature": "resnet50_pca256",
+      "feature_dim": 256,
+      "backend": "faiss_hnsw",
+      "index_params": "{\"backend\": \"faiss_hnsw\", \"metric\": \"cosine\", \"M\": 32, \"efConstruction\": 200, \"efSearch\": 64}",
+      "build_time_sec": 0.313037,
+      "avg_latency_ms": 0.138945,
+      "batch_latency_ms": 0.006901,
+      "speedup_vs_bf": 2.286294,
+      "Recall@10": 0.999025,
+      "Recall@20": 0.997437,
+      "P@10": 0.794525,
+      "mAP@10": 0.738105,
+      "memory_mb": 19.778536
+    },
+    {
+      "feature": "resnet50_pca128",
+      "feature_dim": 128,
+      "backend": "brute_force",
+      "index_params": "{\"backend\": \"brute_force\", \"metric\": \"cosine\"}",
+      "build_time_sec": 0.006034,
+      "avg_latency_ms": 0.353885,
+      "batch_latency_ms": 0.129835,
+      "speedup_vs_bf": 1.0,
+      "Recall@10": 1.0,
+      "Recall@20": 1.0,
+      "P@10": 0.79255,
+      "mAP@10": 0.735221,
+      "memory_mb": 7.8125
+    },
+    {
+      "feature": "resnet50_pca128",
+      "feature_dim": 128,
+      "backend": "faiss_flat",
+      "index_params": "{\"backend\": \"faiss_flat\", \"metric\": \"cosine\"}",
+      "build_time_sec": 0.005742,
+      "avg_latency_ms": 0.18065,
+      "batch_latency_ms": 0.012555,
+      "speedup_vs_bf": 1.958956,
+      "Recall@10": 1.0,
+      "Recall@20": 1.0,
+      "P@10": 0.79255,
+      "mAP@10": 0.735221,
+      "memory_mb": 7.812543
+    },
+    {
+      "feature": "resnet50_pca128",
+      "feature_dim": 128,
+      "backend": "faiss_ivf",
+      "index_params": "{\"backend\": \"faiss_ivf\", \"metric\": \"cosine\", \"nlist\": 128, \"nprobe\": 16}",
+      "build_time_sec": 0.053703,
+      "avg_latency_ms": 0.047687,
+      "batch_latency_ms": 0.004275,
+      "speedup_vs_bf": 7.420956,
+      "Recall@10": 0.9901,
+      "Recall@20": 0.987287,
+      "P@10": 0.792425,
+      "mAP@10": 0.735511,
+      "memory_mb": 7.998179
+    },
+    {
+      "feature": "resnet50_pca128",
+      "feature_dim": 128,
+      "backend": "faiss_hnsw",
+      "index_params": "{\"backend\": \"faiss_hnsw\", \"metric\": \"cosine\", \"M\": 32, \"efConstruction\": 200, \"efSearch\": 64}",
+      "build_time_sec": 0.229488,
+      "avg_latency_ms": 0.062704,
+      "batch_latency_ms": 0.00475,
+      "speedup_vs_bf": 5.643768,
+      "Recall@10": 0.99905,
+      "Recall@20": 0.998037,
+      "P@10": 0.79255,
+      "mAP@10": 0.735173,
+      "memory_mb": 11.966036
+    },
+    {
+      "feature": "feature_fusion_best",
+      "feature_dim": 3308,
+      "backend": "brute_force",
+      "index_params": "{\"backend\": \"brute_force\", \"metric\": \"cosine\"}",
+      "build_time_sec": 0.13101,
+      "avg_latency_ms": 4.252189,
+      "batch_latency_ms": 0.372212,
+      "speedup_vs_bf": 1.0,
+      "Recall@10": 1.0,
+      "Recall@20": 1.0,
+      "P@10": 0.784275,
+      "mAP@10": 0.723094,
+      "memory_mb": 201.904297
+    },
+    {
+      "feature": "feature_fusion_best",
+      "feature_dim": 3308,
+      "backend": "faiss_flat",
+      "index_params": "{\"backend\": \"faiss_flat\", \"metric\": \"cosine\"}",
+      "build_time_sec": 0.143442,
+      "avg_latency_ms": 9.339534,
+      "batch_latency_ms": 0.185658,
+      "speedup_vs_bf": 0.455289,
+      "Recall@10": 0.999975,
+      "Recall@20": 1.0,
+      "P@10": 0.7843,
+      "mAP@10": 0.723119,
+      "memory_mb": 201.90434
+    },
+    {
+      "feature": "feature_fusion_best",
+      "feature_dim": 3308,
+      "backend": "faiss_ivf",
+      "index_params": "{\"backend\": \"faiss_ivf\", \"metric\": \"cosine\", \"nlist\": 128, \"nprobe\": 16}",
+      "build_time_sec": 0.726161,
+      "avg_latency_ms": 1.338224,
+      "batch_latency_ms": 0.314313,
+      "speedup_vs_bf": 3.177487,
+      "Recall@10": 0.98285,
+      "Recall@20": 0.97795,
+      "P@10": 0.785275,
+      "mAP@10": 0.724182,
+      "memory_mb": 203.642711
+    },
+    {
+      "feature": "feature_fusion_best",
+      "feature_dim": 3308,
+      "backend": "faiss_hnsw",
+      "index_params": "{\"backend\": \"faiss_hnsw\", \"metric\": \"cosine\", \"M\": 32, \"efConstruction\": 200, \"efSearch\": 64}",
+      "build_time_sec": 4.328981,
+      "avg_latency_ms": 0.556182,
+      "batch_latency_ms": 0.157236,
+      "speedup_vs_bf": 7.645313,
+      "Recall@10": 0.9985,
+      "Recall@20": 0.996962,
+      "P@10": 0.784375,
+      "mAP@10": 0.72326,
+      "memory_mb": 206.057833
+    }
+  ],
+  "robustness_summary": {
+    "color_hist": {
+      "clean_mAP": 0.139165,
+      "clean_P@10": 0.2484,
+      "mean_perturbed_mAP": 0.138032,
+      "mean_retention_map_pct": 99.185931,
+      "mean_retention_p10_pct": 95.128824,
+      "by_perturbation": {
+        "gaussian_noise": {
+          "P@10": 0.236,
+          "mAP": 0.141156,
+          "retention_map_pct": 101.430611
+        },
+        "gaussian_blur": {
+          "P@10": 0.2506,
+          "mAP": 0.137899,
+          "retention_map_pct": 99.090706
+        },
+        "rotation_15": {
+          "P@10": 0.2464,
+          "mAP": 0.138267,
+          "retention_map_pct": 99.354484
+        },
+        "contrast_shift": {
+          "P@10": 0.2122,
+          "mAP": 0.134806,
+          "retention_map_pct": 96.867923
+        }
+      }
+    },
+    "lbp": {
+      "clean_mAP": 0.13993,
+      "clean_P@10": 0.2278,
+      "mean_perturbed_mAP": 0.12965,
+      "mean_retention_map_pct": 92.653832,
+      "mean_retention_p10_pct": 72.14662,
+      "by_perturbation": {
+        "gaussian_noise": {
+          "P@10": 0.1122,
+          "mAP": 0.128945,
+          "retention_map_pct": 92.149798
+        },
+        "gaussian_blur": {
+          "P@10": 0.1534,
+          "mAP": 0.121517,
+          "retention_map_pct": 86.841214
+        },
+        "rotation_15": {
+          "P@10": 0.1832,
+          "mAP": 0.129616,
+          "retention_map_pct": 92.629671
+        },
+        "contrast_shift": {
+          "P@10": 0.2086,
+          "mAP": 0.138523,
+          "retention_map_pct": 98.994646
+        }
+      }
+    },
+    "trad_combined": {
+      "clean_mAP": 0.141115,
+      "clean_P@10": 0.2706,
+      "mean_perturbed_mAP": 0.138945,
+      "mean_retention_map_pct": 98.462182,
+      "mean_retention_p10_pct": 93.53289,
+      "by_perturbation": {
+        "gaussian_noise": {
+          "P@10": 0.2518,
+          "mAP": 0.14002,
+          "retention_map_pct": 99.224396
+        },
+        "gaussian_blur": {
+          "P@10": 0.2602,
+          "mAP": 0.138681,
+          "retention_map_pct": 98.275252
+        },
+        "rotation_15": {
+          "P@10": 0.2636,
+          "mAP": 0.139787,
+          "retention_map_pct": 99.059087
+        },
+        "contrast_shift": {
+          "P@10": 0.2368,
+          "mAP": 0.137291,
+          "retention_map_pct": 97.289993
+        }
+      }
+    },
+    "resnet50": {
+      "clean_mAP": 0.450746,
+      "clean_P@10": 0.7728,
+      "mean_perturbed_mAP": 0.354914,
+      "mean_retention_map_pct": 78.739078,
+      "mean_retention_p10_pct": 78.09912,
+      "by_perturbation": {
+        "gaussian_noise": {
+          "P@10": 0.4884,
+          "mAP": 0.305001,
+          "retention_map_pct": 67.665674
+        },
+        "gaussian_blur": {
+          "P@10": 0.5338,
+          "mAP": 0.307892,
+          "retention_map_pct": 68.307208
+        },
+        "rotation_15": {
+          "P@10": 0.6308,
+          "mAP": 0.362865,
+          "retention_map_pct": 80.503022
+        },
+        "contrast_shift": {
+          "P@10": 0.7612,
+          "mAP": 0.443897,
+          "retention_map_pct": 98.480409
+        }
+      }
+    },
+    "resnet50_ft": {
+      "clean_mAP": 0.966833,
+      "clean_P@10": 0.96,
+      "mean_perturbed_mAP": 0.794941,
+      "mean_retention_map_pct": 82.221134,
+      "mean_retention_p10_pct": 78.708333,
+      "by_perturbation": {
+        "gaussian_noise": {
+          "P@10": 0.4834,
+          "mAP": 0.558142,
+          "retention_map_pct": 57.728882
+        },
+        "gaussian_blur": {
+          "P@10": 0.697,
+          "mAP": 0.744695,
+          "retention_map_pct": 77.024137
+        },
+        "rotation_15": {
+          "P@10": 0.891,
+          "mAP": 0.917011,
+          "retention_map_pct": 94.846888
+        },
+        "contrast_shift": {
+          "P@10": 0.951,
+          "mAP": 0.959917,
+          "retention_map_pct": 99.28463
+        }
+      }
+    },
+    "feature_fusion": {
+      "clean_mAP": 0.966673,
+      "clean_P@10": 0.9602,
+      "mean_perturbed_mAP": 0.795198,
+      "mean_retention_map_pct": 82.261294,
+      "mean_retention_p10_pct": 78.738804,
+      "by_perturbation": {
+        "gaussian_noise": {
+          "P@10": 0.4852,
+          "mAP": 0.55884,
+          "retention_map_pct": 57.810585
+        },
+        "gaussian_blur": {
+          "P@10": 0.6972,
+          "mAP": 0.745161,
+          "retention_map_pct": 77.085092
+        },
+        "rotation_15": {
+          "P@10": 0.8908,
+          "mAP": 0.917002,
+          "retention_map_pct": 94.861593
+        },
+        "contrast_shift": {
+          "P@10": 0.951,
+          "mAP": 0.95979,
+          "retention_map_pct": 99.287906
+        }
+      }
+    },
+    "score_fusion": {
+      "clean_mAP": 0.966548,
+      "clean_P@10": 0.96,
+      "mean_perturbed_mAP": 0.795129,
+      "mean_retention_map_pct": 82.264807,
+      "mean_retention_p10_pct": 78.776042,
+      "by_perturbation": {
+        "gaussian_noise": {
+          "P@10": 0.4852,
+          "mAP": 0.558813,
+          "retention_map_pct": 57.815264
+        },
+        "gaussian_blur": {
+          "P@10": 0.6978,
+          "mAP": 0.74513,
+          "retention_map_pct": 77.091877
+        },
+        "rotation_15": {
+          "P@10": 0.8912,
+          "mAP": 0.916923,
+          "retention_map_pct": 94.865681
+        },
+        "contrast_shift": {
+          "P@10": 0.9508,
+          "mAP": 0.959651,
+          "retention_map_pct": 99.286406
+        }
+      }
+    }
+  },
+  "case_study_counts": {
+    "success_cases": 4,
+    "trad_fail_cnn_win": 4,
+    "fusion_beats_both": 4,
+    "failure_cases": 4,
+    "trad_win_cases": 2
+  },
+  "output_files": {
+    "main_comparison": "F:\\project\\智能信息处理期末\\outputs\\metrics\\main_comparison.csv",
+    "alpha_sweep": "F:\\project\\智能信息处理期末\\outputs\\metrics\\alpha_sweep.csv",
+    "distance_metrics": "F:\\project\\智能信息处理期末\\outputs\\metrics\\distance_metrics.csv",
+    "per_class_metrics": "F:\\project\\智能信息处理期末\\outputs\\metrics\\per_class_metrics.csv",
+    "index_benchmark": "F:\\project\\智能信息处理期末\\outputs\\metrics\\index_benchmark.csv",
+    "robustness_metrics": "F:\\project\\智能信息处理期末\\outputs\\metrics\\robustness_metrics.csv",
+    "case_studies": "F:\\project\\智能信息处理期末\\outputs\\metrics\\case_studies.json"
+  }
+}

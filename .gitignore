@@ -1,0 +1,31 @@
+# Python & uv
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Raw downloaded archives & large generated binary caches (keep report/figures/metrics tracked if needed)
+data/raw/
+data/processed/*.npz
+artifacts/features/*.npz
+artifacts/models/*.pt
+artifacts/codebooks/*.joblib
+artifacts/pca/*.joblib
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+*.tmp
+.env
