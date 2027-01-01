@@ -1,13 +1,24 @@
-"""Export report/课程设计报告.md into a formatted, submission-ready Word (.docx) document.
+"""Export report/课程设计报告.md into a Hunan University-styled Word (.docx) report.
 
-Features:
-- A4 academic page layout with running headers and page-number footers (suppressed on cover).
-- Styled Chinese/English typography (SimSun / SimHei + Times New Roman) via OpenXML rFonts.
-- Academic cover page + Word native Table of Contents field (auto-updates on open).
-- Academic three-line tables (三线表) with repeating header rows and clean alignment.
-- Clean LaTeX-to-Unicode mathematical rendering for inline ($...$) and display ($$...$$) formulas.
-- High-DPI matplotlib architecture diagram rendering for Mermaid system architecture blocks.
-- Automatic PNG embedding with centered captions and strict verification mode (--strict).
+Design & Formatting Standards:
+- Strictly follows the Hunan University course design report template styling:
+  - A4 page setup (21.0 x 29.7 cm), margins T=2.54 cm, B=2.54 cm, L=3.17 cm, R=3.17 cm.
+  - Cover page on Page 1 ONLY featuring the official Hunan University calligraphy logo
+    and grayscale crest (report/assets/hnu_logo_1.png & hnu_logo_2.png), course name,
+    balanced single-line project title, clean blank student info table, college name,
+    and blank advisor line. Zero leftover template student/advisor names.
+  - Pure BLACK (#000000) text, borders, headers, footers, captions, and three-line tables
+    on pure WHITE backgrounds (zero colored text, zero shaded boxes or zebra fills).
+  - Readable Table of Contents with cached chapter/section entries inside a native Word
+    TOC field (auto-updates page numbers in Microsoft Word / WPS without blank preview).
+  - Clean academic Abstract page (pure black, no colored callout box).
+  - Pure BLACK & WHITE (strictly monochrome R==G==B) 300-DPI vector-style architecture
+    diagram (图 3-1) and end-to-end dataflow & fusion flowchart (图 3-2) saved under
+    report/assets/arch_bw.png and report/assets/dataflow_bw.png.
+  - Publication-grade 300-DPI Matplotlib STIX mathtext display equations (all 16 equations)
+    with right-aligned equation numbering (2-1)..(4-3), plus native Word subscript /
+    superscript runs for all inline math (zero raw ^ or _ in math).
+  - Genuine colored experimental plots and retrieval result figures preserved in full color.
 """
 
 from __future__ import annotations
@@ -27,24 +38,15 @@ from docx.oxml.ns import nsdecls, qn
 from docx.shared import Cm, Inches, Pt, RGBColor
 
 # ---------------------------------------------------------------------------
-# Color & Typography Palette
+# Strict Monochrome Academic Typography Palette (#000000 ONLY)
 # ---------------------------------------------------------------------------
-NAVY_PRIMARY = RGBColor(0x1B, 0x36, 0x5D)
-SLATE_SUBHEAD = RGBColor(0x2B, 0x54, 0x7E)
-BODY_DARK = RGBColor(0x22, 0x22, 0x22)
-MUTED_GRAY = RGBColor(0x55, 0x55, 0x55)
-CODE_COLOR = RGBColor(0x1F, 0x29, 0x37)
-ACCENT_HEX = "1B365D"
-HEADER_BG_HEX = "EBF1F8"
-ZEBRA_BG_HEX = "F8FAFC"
-CODE_BG_HEX = "F4F6F8"
-QUOTE_BG_HEX = "F0F5FA"
-FORMULA_BG_HEX = "FAFBFD"
+BLACK = RGBColor(0x00, 0x00, 0x00)
+BLACK_HEX = "000000"
 
 FONT_BODY_CN = "宋体"
 FONT_HEAD_CN = "黑体"
 FONT_LATIN = "Times New Roman"
-FONT_MONO = "Consolas"
+FONT_MONO = "Times New Roman"  # Clean uniform academic font for inline tokens
 
 
 # ---------------------------------------------------------------------------
@@ -57,10 +59,12 @@ def set_run_fonts(
     size_pt: float | None = None,
     bold: bool | None = None,
     italic: bool | None = None,
-    color: RGBColor | None = None,
+    subscript: bool = False,
+    superscript: bool = False,
 ) -> None:
-    """Configure both East Asian and Latin font faces cleanly on a docx Run."""
+    """Configure East Asian and Latin font faces in strict pure black (#000000)."""
     run.font.name = latin_font
+    run.font.color.rgb = BLACK
     rpr = run._r.get_or_add_rPr()
     rfonts = rpr.find(qn("w:rFonts"))
     if rfonts is None:
@@ -77,46 +81,13 @@ def set_run_fonts(
         run.bold = bold
     if italic is not None:
         run.italic = italic
-    if color is not None:
-        run.font.color.rgb = color
+    if subscript:
+        run.font.subscript = True
+    if superscript:
+        run.font.superscript = True
 
 
-def set_paragraph_shading(paragraph: Any, fill_hex: str) -> None:
-    ppr = paragraph._p.get_or_add_pPr()
-    shd = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{fill_hex}"/>')
-    ppr.append(shd)
-
-
-def set_paragraph_left_border(paragraph: Any, color_hex: str = ACCENT_HEX, size: int = 18) -> None:
-    ppr = paragraph._p.get_or_add_pPr()
-    pbdr = parse_xml(
-        f'<w:pBdr {nsdecls("w")}>'
-        f'  <w:left w:val="single" w:sz="{size}" w:space="8" w:color="{color_hex}"/>'
-        f"</w:pBdr>"
-    )
-    ppr.append(pbdr)
-
-
-def set_paragraph_box_border(paragraph: Any, color_hex: str = "D0D7DE", size: int = 4) -> None:
-    ppr = paragraph._p.get_or_add_pPr()
-    pbdr = parse_xml(
-        f'<w:pBdr {nsdecls("w")}>'
-        f'  <w:top w:val="single" w:sz="{size}" w:space="4" w:color="{color_hex}"/>'
-        f'  <w:bottom w:val="single" w:sz="{size}" w:space="4" w:color="{color_hex}"/>'
-        f'  <w:left w:val="single" w:sz="{size}" w:space="6" w:color="{color_hex}"/>'
-        f'  <w:right w:val="single" w:sz="{size}" w:space="6" w:color="{color_hex}"/>'
-        f"</w:pBdr>"
-    )
-    ppr.append(pbdr)
-
-
-def set_cell_shading(cell: Any, fill_hex: str) -> None:
-    tcpr = cell._tc.get_or_add_tcPr()
-    shd = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{fill_hex}"/>')
-    tcpr.append(shd)
-
-
-def set_cell_margins(cell: Any, top: int = 75, bottom: int = 75, left: int = 100, right: int = 100) -> None:
+def set_cell_margins(cell: Any, top: int = 55, bottom: int = 55, left: int = 65, right: int = 65) -> None:
     tcpr = cell._tc.get_or_add_tcPr()
     tc_mar = parse_xml(
         f'<w:tcMar {nsdecls("w")}>'
@@ -148,18 +119,64 @@ def set_cell_borders(
     tcpr.append(tc_borders)
 
 
-def add_field(paragraph: Any, field_text: str, size_pt: float = 9.0, color: RGBColor = MUTED_GRAY) -> None:
-    """Insert a native Word XML field such as PAGE, NUMPAGES, or TOC."""
+def set_table_borderless(table: Any) -> None:
+    tblpr = table._tbl.tblPr
+    borders = parse_xml(
+        f'<w:tblBorders {nsdecls("w")}>'
+        '  <w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
+        '  <w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
+        '  <w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
+        '  <w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
+        '  <w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
+        '  <w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
+        "</w:tblBorders>"
+    )
+    tblpr.append(borders)
+
+
+def _set_table_col_widths(table: Any, widths_cm: list[float]) -> None:
+    """Explicitly set w:tblW, w:tblLayout=fixed, w:tblGrid/w:gridCol, and w:tcW for Word & LibreOffice."""
+    twips_list = [int(round(w * 566.929)) for w in widths_cm]
+    total_twips = sum(twips_list)
+
+    tblpr = table._tbl.tblPr
+    for tag in ("w:tblW", "w:tblLayout"):
+        old = tblpr.find(qn(tag))
+        if old is not None:
+            tblpr.remove(old)
+    tblpr.append(parse_xml(f'<w:tblW {nsdecls("w")} w:w="{total_twips}" w:type="dxa"/>'))
+    tblpr.append(parse_xml(f'<w:tblLayout {nsdecls("w")} w:type="fixed"/>'))
+
+    old_grid = table._tbl.find(qn("w:tblGrid"))
+    if old_grid is not None:
+        table._tbl.remove(old_grid)
+    grid_cols = "".join(f'<w:gridCol w:w="{tw}"/>' for tw in twips_list)
+    new_grid = parse_xml(f'<w:tblGrid {nsdecls("w")}>{grid_cols}</w:tblGrid>')
+    tblpr.addnext(new_grid)
+
+    for row in table.rows:
+        for cell, tw in zip(row.cells, twips_list):
+            tcpr = cell._tc.get_or_add_tcPr()
+            old_tcw = tcpr.find(qn("w:tcW"))
+            if old_tcw is not None:
+                tcpr.remove(old_tcw)
+            tcpr.append(parse_xml(f'<w:tcW {nsdecls("w")} w:w="{tw}" w:type="dxa"/>'))
+
+
+def set_row_height(row: Any, height_cm: float, rule: str = "atLeast") -> None:
+    trpr = row._tr.get_or_add_trPr()
+    twips = int(round(height_cm * 566.929))
+    trpr.append(parse_xml(f'<w:trHeight {nsdecls("w")} w:val="{twips}" w:hRule="{rule}"/>'))
+
+
+def add_field(paragraph: Any, field_text: str, size_pt: float = 9.0) -> None:
+    """Insert a native Word XML field such as PAGE or NUMPAGES in pure black."""
     run = paragraph.add_run()
-    set_run_fonts(run, FONT_BODY_CN, FONT_LATIN, size_pt=size_pt, color=color)
-    fld_begin = parse_xml(f'<w:fldChar {nsdecls("w")} w:fldCharType="begin"/>')
-    instr = parse_xml(f'<w:instrText {nsdecls("w")} xml:space="preserve"> {field_text} </w:instrText>')
-    fld_sep = parse_xml(f'<w:fldChar {nsdecls("w")} w:fldCharType="separate"/>')
-    fld_end = parse_xml(f'<w:fldChar {nsdecls("w")} w:fldCharType="end"/>')
-    run._r.append(fld_begin)
-    run._r.append(instr)
-    run._r.append(fld_sep)
-    run._r.append(fld_end)
+    set_run_fonts(run, FONT_BODY_CN, FONT_LATIN, size_pt=size_pt)
+    run._r.append(parse_xml(f'<w:fldChar {nsdecls("w")} w:fldCharType="begin"/>'))
+    run._r.append(parse_xml(f'<w:instrText {nsdecls("w")} xml:space="preserve"> {field_text} </w:instrText>'))
+    run._r.append(parse_xml(f'<w:fldChar {nsdecls("w")} w:fldCharType="separate"/>'))
+    run._r.append(parse_xml(f'<w:fldChar {nsdecls("w")} w:fldCharType="end"/>'))
 
 
 def enable_update_fields_on_open(doc: Document) -> None:
@@ -170,9 +187,9 @@ def enable_update_fields_on_open(doc: Document) -> None:
 
 
 # ---------------------------------------------------------------------------
-# LaTeX Math -> Clean Readable Unicode Converter
+# Pure-Black Inline Math Engine (Real Word Subscript / Superscript Runs)
 # ---------------------------------------------------------------------------
-LATEX_SYMBOLS = {
+LATEX_INLINE_SYMBOLS = {
     r"\alpha": "α",
     r"\beta": "β",
     r"\gamma": "γ",
@@ -212,13 +229,13 @@ LATEX_SYMBOLS = {
     r"\cap": "∩",
     r"\forall": "∀",
     r"\exists": "∃",
-    r"\top": "ᵀ",
-    r"\to": "→",
+    r"\top": "T",
     r"\rightarrow": "→",
+    r"\to": "→",
     r"\Rightarrow": "⇒",
     r"\leftrightarrow": "↔",
     r"\ell": "ℓ",
-    r"\ast": "∗",
+    r"\ast": "*",
     r"\dots": "…",
     r"\ldots": "…",
     r"\cdots": "⋯",
@@ -236,9 +253,6 @@ LATEX_SYMBOLS = {
     r"\qquad": "    ",
 }
 
-SUBSCRIPT_MAP = str.maketrans("0123456789+-=()ijkmn", "₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ᵢⱼₖₘₙ")
-SUPERSCRIPT_MAP = str.maketrans("0123456789+-=()nT*", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿᵀ∗")
-
 
 def _extract_braced(text: str, start: int) -> tuple[str, int]:
     """Extract content inside balanced {...} starting at index `start`."""
@@ -255,45 +269,21 @@ def _extract_braced(text: str, start: int) -> tuple[str, int]:
     return text[start + 1 :], len(text)
 
 
-def latex_to_unicode(expr: str) -> str:
-    """Convert common LaTeX math syntax into clean, publication-readable Unicode text."""
+def _preprocess_inline_latex(expr: str) -> str:
+    """Normalize LaTeX inline expression while keeping _ and ^ markers for rich Word runs."""
     s = expr.strip()
-
-    # Preserve literal set braces \{, \}, \lbrace, \rbrace across brace-stripping
     s = (
         s.replace(r"\lbrace", "⟪")
         .replace(r"\rbrace", "⟫")
         .replace(r"\{", "⟪")
         .replace(r"\}", "⟫")
     )
-
-    # Convert \begin{cases} ... \end{cases} into inline piecewise notation
-    def _cases_repl(m: re.Match[str]) -> str:
-        body = m.group(1).strip()
-        branches = [b.strip() for b in re.split(r"\\\\", body) if b.strip()]
-        cleaned_branches = []
-        for br in branches:
-            parts = [p.strip().rstrip(",") for p in br.split("&")]
-            if len(parts) == 2:
-                cleaned_branches.append(f"{parts[0]} ({parts[1]})")
-            else:
-                cleaned_branches.append(" ".join(parts))
-        return "⟪ " + "; ".join(cleaned_branches) + " ⟫"
-
-    s = re.sub(r"\\begin\{cases\}(.*?)\\end\{cases\}", _cases_repl, s, flags=re.DOTALL)
-
-    # Strip \left, \right, \bigl, \bigr, etc. sizing directives
     s = re.sub(r"\\(?:left|right|bigl|bigr|Bigl|Bigr|biggl|biggr|Biggl|Biggr|big|Big|bigg|Bigg)(?![A-Za-z])", "", s)
-
-    # Replace \mathbb{R} -> ℝ, \mathcal{F} -> F
     s = s.replace(r"\mathbb{R}", "ℝ").replace(r"\mathbb{N}", "ℕ").replace(r"\mathbb{I}", "𝕀")
     s = s.replace(r"\mathbb{S}", "𝕊").replace(r"\mathcal{G}", "𝒢").replace(r"\mathcal{O}", "O")
+    s = s.replace(r"\mathcal{F}", "F")
 
-    # Unwrap formatting commands FIRST so nested \hat{\mathbf{h}} works cleanly
-    for _ in range(5):
-        s = re.sub(r"\\(?:mathbf|mathrm|text|textit|textbf|operatorname|mathcal|boldsymbol)\{([^{}]*)\}", r"\1", s)
-
-    # Handle \frac{a}{b} iteratively (supports nesting)
+    # Convert \frac{a}{b} cleanly into a / b (with parens when composite)
     for _ in range(5):
         pos = s.find(r"\frac")
         if pos == -1:
@@ -305,15 +295,15 @@ def latex_to_unicode(expr: str) -> str:
         while cur < len(s) and s[cur].isspace():
             cur += 1
         den, cur = _extract_braced(s, cur)
-        num_clean = latex_to_unicode(num)
-        den_clean = latex_to_unicode(den)
-        if any(op in num_clean for op in (" + ", " - ", "∑")):
-            num_clean = f"({num_clean})"
-        if any(op in den_clean for op in (" + ", " - ", "·", "×", " ")):
-            den_clean = f"({den_clean})"
-        s = s[:pos] + f"{num_clean} / {den_clean}" + s[cur:]
+        num_c = num.strip()
+        den_c = den.strip()
+        if any(op in num_c for op in ("+", "-")):
+            num_c = f"({num_c})"
+        if any(op in den_c for op in ("+", "-", " ")):
+            den_c = f"({den_c})"
+        s = s[:pos] + f"{num_c}/{den_c}" + s[cur:]
 
-    # Handle \sqrt{...}
+    # Convert \sqrt{...}
     for _ in range(5):
         pos = s.find(r"\sqrt")
         if pos == -1:
@@ -322,61 +312,221 @@ def latex_to_unicode(expr: str) -> str:
         while cur < len(s) and s[cur].isspace():
             cur += 1
         inner, cur = _extract_braced(s, cur)
-        inner_clean = latex_to_unicode(inner)
-        s = s[:pos] + f"√({inner_clean})" + s[cur:]
+        s = s[:pos] + f"√({inner.strip()})" + s[cur:]
 
-    # Handle \hat{x}, \tilde{x}, \bar{x}
+    # Unwrap \text, \mathrm, \operatorname, \mathbf, \boldsymbol
+    for _ in range(5):
+        s = re.sub(r"\\(?:mathbf|mathrm|text|textit|textbf|operatorname|mathcal|boldsymbol)\{([^{}]*)\}", r"\1", s)
+
+    # Accents \hat, \tilde, \bar
     s = re.sub(r"\\hat\{([^{}]+)\}", r"\1̂", s)
     s = re.sub(r"\\tilde\{([^{}]+)\}", r"\1̃", s)
     s = re.sub(r"\\bar\{([^{}]+)\}", r"\1̄", s)
 
-    # Standard operators (use lookahead instead of \b because _ is a word char!)
-    for op in ("cos", "sin", "log", "exp", "min", "max", "arg", "dim", "diag"):
+    # Standard math functions
+    for op in ("cos", "sin", "log", "exp", "min", "max", "arg", "dim", "diag", "Norm"):
         s = re.sub(rf"\\{op}(?![A-Za-z])", op, s)
 
-    # Replace LaTeX symbol commands (longest first to avoid prefix collision)
-    for cmd in sorted(LATEX_SYMBOLS.keys(), key=len, reverse=True):
-        s = s.replace(cmd, LATEX_SYMBOLS[cmd])
+    # Replace LaTeX commands (longest first)
+    for cmd in sorted(LATEX_INLINE_SYMBOLS.keys(), key=len, reverse=True):
+        s = s.replace(cmd, LATEX_INLINE_SYMBOLS[cmd])
 
-    # Convert simple short subscripts / superscripts to Unicode when all chars map cleanly
-    def _sub_repl(match: re.Match[str]) -> str:
-        val = match.group(1) or match.group(2)
-        if val and all(ch in "0123456789+-=()ijkmn" for ch in val):
-            return val.translate(SUBSCRIPT_MAP)
-        return f"_{val}"
-
-    def _sup_repl(match: re.Match[str]) -> str:
-        val = match.group(1) or match.group(2)
-        if val and all(ch in "0123456789+-=()nTᵀ*∗" for ch in val):
-            return val.translate(SUPERSCRIPT_MAP)
-        return f"^{val}"
-
-    s = re.sub(r"_\{([^{}]+)\}|_([A-Za-z0-9])", _sub_repl, s)
-    s = re.sub(r"\^\{([^{}]+)\}|\^([A-Za-z0-9ᵀ*∗])", _sup_repl, s)
-
-    # Clean leftover grouping braces, then restore literal set braces
-    s = s.replace("{", "").replace("}", "").replace("⟪", "{").replace("⟫", "}")
     s = re.sub(r"\s+", " ", s).strip()
-    # Tighten spacing inside norm/abs/set delimiters (e.g. ‖ h ‖₂ -> ‖h‖₂, | Q | -> |Q|)
+    # Tighten delimiter whitespace
     s = re.sub(r"‖\s+([^‖]+?)\s+‖", r"‖\1‖", s)
     s = re.sub(r"\|\s+([^|]+?)\s+\|", r"|\1|", s)
-    s = re.sub(r"\{\s+([^{};]+?)\s+\}", r"{\1}", s)
+    s = re.sub(r"⟪\s+([^⟪⟫]+?)\s+⟫", r"⟪\1⟫", s)
     return s
 
 
-# ---------------------------------------------------------------------------
-# System Architecture Diagram Renderer (for Mermaid blocks in Word export)
-# ---------------------------------------------------------------------------
-def render_architecture_diagram(output_png: Path) -> bool:
-    """Render a crisp 300-DPI Chinese system architecture diagram via Matplotlib."""
-    try:
-        import matplotlib
+def add_inline_math_runs(
+    paragraph: Any,
+    expr: str,
+    base_size: float = 10.5,
+    base_bold: bool = False,
+) -> None:
+    """Emit native Word runs for inline math using true subscript/superscript formatting."""
+    s = _preprocess_inline_latex(expr)
+    i = 0
+    n = len(s)
+    buf: list[str] = []
 
-        matplotlib.use("Agg")
-        import matplotlib.pyplot as plt
-        from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
-    except Exception:
-        return False
+    def _flush() -> None:
+        if not buf:
+            return
+        chunk = "".join(buf).replace("{", "").replace("}", "").replace("⟪", "{").replace("⟫", "}")
+        buf.clear()
+        if chunk:
+            r = paragraph.add_run(chunk)
+            set_run_fonts(r, FONT_BODY_CN, FONT_LATIN, size_pt=base_size, bold=base_bold)
+
+    while i < n:
+        ch = s[i]
+        if ch in ("_", "^") and i + 1 < n:
+            _flush()
+            is_sub = ch == "_"
+            i += 1
+            if s[i] == "{":
+                val, i = _extract_braced(s, i)
+            else:
+                val = s[i]
+                i += 1
+            # Clean nested braces / sub-markers inside script
+            val_clean = val.replace("_", "").replace("^", "").replace("{", "").replace("}", "")
+            val_clean = val_clean.replace("⟪", "{").replace("⟫", "}")
+            if val_clean:
+                r = paragraph.add_run(val_clean)
+                set_run_fonts(
+                    r,
+                    FONT_BODY_CN,
+                    FONT_LATIN,
+                    size_pt=base_size,
+                    bold=base_bold,
+                    subscript=is_sub,
+                    superscript=not is_sub,
+                )
+        else:
+            buf.append(ch)
+            i += 1
+    _flush()
+
+
+# ---------------------------------------------------------------------------
+# 300-DPI Publication-Grade Display Math Renderer (Matplotlib STIX, Pure Black)
+# ---------------------------------------------------------------------------
+def _prepare_mathtext(raw_expr: str) -> str:
+    """Adapt standard LaTeX math syntax to Matplotlib STIX mathtext syntax."""
+    s = raw_expr.strip()
+    s = s.replace(r"\lVert", r"\|").replace(r"\rVert", r"\|")
+    s = s.replace(r"\lvert", r"|").replace(r"\rvert", r"|")
+    s = s.replace(r"\lbrace", r"\{").replace(r"\rbrace", r"\}")
+    s = re.sub(r"\\ge(?![A-Za-z])", r"\\geq", s)
+    s = re.sub(r"\\le(?![A-Za-z])", r"\\leq", s)
+    s = re.sub(r"\\(?:bigl|bigr|Bigl|Bigr|biggl|biggr|Biggl|Biggr)", "", s)
+    s = re.sub(r"\\text\{([^{}]*)\}", r"\\mathrm{\1}", s)
+    s = s.replace(r"\;", r"\ ").replace(r"\,", r"\,")
+    # Matplotlib mathtext does not support \left\| directly in some versions; use \| cleanly
+    s = s.replace(r"\left\|", r"\|").replace(r"\right\|", r"\|")
+    return s
+
+
+def render_display_equation_png(raw_latex: str, output_png: Path) -> tuple[bool, float, float]:
+    """Render a display equation to 300-DPI pure black (#000000) PNG on pure white.
+
+    Returns (success, natural_width_inches, natural_height_inches).
+    """
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from PIL import Image
+
+    plt.rcParams["mathtext.fontset"] = "stix"
+    plt.rcParams["font.family"] = "STIXGeneral"
+
+    dpi = 300
+    fontsize = 11.5
+
+    # Special crisp two-row rendering for piecewise \begin{cases}...\end{cases} (Eq 2-2)
+    cases_match = re.search(r"\\begin\{cases\}(.*?)\\end\{cases\}", raw_latex, flags=re.DOTALL)
+    fig = plt.figure(figsize=(12, 1.5), dpi=dpi, facecolor="white")
+    try:
+        if cases_match:
+            prefix = _prepare_mathtext(raw_latex[: cases_match.start()].strip())
+            body = cases_match.group(1).strip()
+            branches = [b.strip() for b in re.split(r"\\\\", body) if b.strip()]
+            ax = fig.add_axes([0, 0, 1, 1])
+            ax.axis("off")
+            ax.set_xlim(0, 12)
+            ax.set_ylim(0, 1.5)
+
+            t_pre = ax.text(
+                0.2,
+                0.75,
+                f"${prefix}$",
+                fontsize=fontsize,
+                color="#000000",
+                va="center",
+                ha="left",
+            )
+            fig.canvas.draw()
+            renderer = fig.canvas.get_renderer()
+            bb = t_pre.get_window_extent(renderer=renderer)
+            x_brace = bb.x1 / (dpi * 12.0) * 12.0 + 0.08
+
+            # Crisp tall curly brace
+            ax.text(
+                x_brace,
+                0.75,
+                r"$\{$",
+                fontsize=fontsize * 2.15,
+                color="#000000",
+                va="center",
+                ha="left",
+            )
+            x_row = x_brace + 0.28
+            ys = [0.95, 0.55] if len(branches) == 2 else [1.0 - 0.25 * k for k in range(len(branches))]
+            for br, yv in zip(branches, ys):
+                parts = [p.strip() for p in br.split("&")]
+                if len(parts) == 2:
+                    row_tex = f"{_prepare_mathtext(parts[0])}\\quad {_prepare_mathtext(parts[1])}"
+                else:
+                    row_tex = _prepare_mathtext(br)
+                ax.text(
+                    x_row,
+                    yv,
+                    f"${row_tex}$",
+                    fontsize=fontsize,
+                    color="#000000",
+                    va="center",
+                    ha="left",
+                )
+        else:
+            math_str = _prepare_mathtext(raw_latex)
+            fig.text(
+                0.5,
+                0.5,
+                f"${math_str}$",
+                fontsize=fontsize,
+                color="#000000",
+                ha="center",
+                va="center",
+            )
+
+        fig.savefig(output_png, dpi=dpi, bbox_inches="tight", pad_inches=0.05, facecolor="white")
+    except Exception as exc:
+        plt.close(fig)
+        print(f"[WARN] Matplotlib mathtext failed for formula: {raw_latex!r} ({exc})", file=sys.stderr)
+        return False, 0.0, 0.0
+    plt.close(fig)
+
+    # Ensure strictly monochrome grayscale/RGB white-background crop and compute natural print inches
+    with Image.open(output_png) as im:
+        gray = im.convert("L")
+        # Tight trim white borders with small 6px padding
+        bbox = gray.point(lambda p: 255 if p < 250 else 0).getbbox()
+        if bbox:
+            pad = 8
+            x0 = max(0, bbox[0] - pad)
+            y0 = max(0, bbox[1] - pad)
+            x1 = min(gray.width, bbox[2] + pad)
+            y1 = min(gray.height, bbox[3] + pad)
+            gray = gray.crop((x0, y0, x1, y1))
+        mono_rgb = gray.convert("RGB")
+        mono_rgb.save(output_png)
+        w_in = mono_rgb.width / float(dpi)
+        h_in = mono_rgb.height / float(dpi)
+    return True, w_in, h_in
+
+
+# ---------------------------------------------------------------------------
+# Monochrome (Pure Black & White) Architecture & Dataflow Diagram Renderers
+# ---------------------------------------------------------------------------
+def _setup_bw_matplotlib() -> Any:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
 
     plt.rcParams["font.sans-serif"] = [
         "Microsoft YaHei",
@@ -386,8 +536,26 @@ def render_architecture_diagram(output_png: Path) -> bool:
         "DejaVu Sans",
     ]
     plt.rcParams["axes.unicode_minus"] = False
+    return plt
 
-    fig, ax = plt.subplots(figsize=(11.5, 6.4), dpi=300)
+
+def _enforce_strict_monochrome_png(path: Path) -> None:
+    """Guarantee every pixel has R == G == B (strictly zero hue/color)."""
+    from PIL import Image
+
+    with Image.open(path) as im:
+        im.convert("L").convert("RGB").save(path)
+
+
+def render_architecture_diagram_bw(output_png: Path) -> bool:
+    """Render 图 3-1 系统整体架构图 in crisp pure BLACK & WHITE (#000000 on #FFFFFF)."""
+    try:
+        plt = _setup_bw_matplotlib()
+        from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+    except Exception:
+        return False
+
+    fig, ax = plt.subplots(figsize=(11.2, 6.4), dpi=300, facecolor="white")
     ax.set_xlim(0, 100)
     ax.set_ylim(0, 62)
     ax.axis("off")
@@ -399,41 +567,42 @@ def render_architecture_diagram(output_png: Path) -> bool:
         h: float,
         title: str,
         subtitle: str = "",
-        fc: str = "#EBF1F8",
-        ec: str = "#1B365D",
-        title_color: str = "#1B365D",
-        title_size: float = 10.0,
+        ls: str = "-",
+        lw: float = 1.4,
     ) -> None:
         box = FancyBboxPatch(
             (x, y),
             w,
             h,
-            boxstyle="round,pad=0.6,rounding_size=1.2",
-            facecolor=fc,
-            edgecolor=ec,
-            linewidth=1.4,
+            boxstyle="round,pad=0.5,rounding_size=0.9",
+            facecolor="#FFFFFF",
+            edgecolor="#000000",
+            linestyle=ls,
+            linewidth=lw,
         )
         ax.add_patch(box)
         if subtitle:
             ax.text(
                 x + w / 2,
-                y + h * 0.67,
+                y + h * 0.72,
                 title,
                 ha="center",
                 va="center",
-                fontsize=title_size,
+                fontsize=9.8,
                 fontweight="bold",
-                color=title_color,
+                color="#000000",
             )
+            # Subtle horizontal black divider inside module card
+            ax.plot([x + 1.5, x + w - 1.5], [y + h * 0.54, y + h * 0.54], color="#000000", lw=0.6, ls="--")
             ax.text(
                 x + w / 2,
-                y + h * 0.30,
+                y + h * 0.27,
                 subtitle,
                 ha="center",
                 va="center",
-                fontsize=8.2,
-                color="#334155",
-                linespacing=1.3,
+                fontsize=8.1,
+                color="#000000",
+                linespacing=1.35,
             )
         else:
             ax.text(
@@ -442,79 +611,70 @@ def render_architecture_diagram(output_png: Path) -> bool:
                 title,
                 ha="center",
                 va="center",
-                fontsize=title_size,
+                fontsize=9.8,
                 fontweight="bold",
-                color=title_color,
+                color="#000000",
             )
 
-    def draw_arrow(x1: float, y1: float, x2: float, y2: float, color: str = "#475569") -> None:
-        arrow = FancyArrowPatch(
-            (x1, y1),
-            (x2, y2),
-            arrowstyle="-|>,head_length=6,head_width=3.5",
-            color=color,
-            linewidth=1.4,
-            connectionstyle="arc3,rad=0.0",
+    def draw_arrow(x1: float, y1: float, x2: float, y2: float) -> None:
+        ax.add_patch(
+            FancyArrowPatch(
+                (x1, y1),
+                (x2, y2),
+                arrowstyle="-|>,head_length=6.5,head_width=3.6",
+                color="#000000",
+                linewidth=1.35,
+            )
         )
-        ax.add_patch(arrow)
 
-    # Title banner
     ax.text(
         50,
-        59.2,
+        59.4,
         "基于传统特征与卷积神经网络融合的图像检索系统整体架构",
         ha="center",
         va="center",
-        fontsize=13.5,
+        fontsize=13.0,
         fontweight="bold",
-        color="#0F172A",
+        color="#000000",
     )
 
-    # Stage 1: Data Cleaning & Preprocessing
+    # Layer 1
     draw_box(
         3,
-        46,
+        46.0,
         94,
-        9.5,
-        "1. 数据准备、清洗与预处理模块（data/dataset.py, preprocess.py）",
+        9.6,
+        "1. 数据准备、清洗与预处理模块（src/img_retrieval/data/）",
         "CIFAR-10 原始 60,000 张 → 完整性检验 + 低方差过滤 + MD5 精确去重 → 分层采样 20,000 张\n"
-        "80% 数据库集 Gallery (16,000) / 20% 查询集 Query (4,000) ｜ RGB/HSV 转换 · 几何与像素增强",
-        fc="#EEF4FB",
-        ec="#1B365D",
+        "80% 数据库集 Gallery (16,000) / 20% 查询集 Query (4,000)  ｜  RGB/HSV 转换 · 几何与像素增强",
+        lw=1.6,
     )
 
-    # Stage 2: Parallel Feature Extraction Branches
+    # Layer 2
     draw_box(
         3,
-        28,
+        28.0,
         44,
-        13.5,
+        13.6,
         "2A. 传统手工特征提取模块（features/traditional.py）",
         "128×128 统一分辨率 · 并行提取 + L2 归一化\n"
-        "• 颜色直方图：全局 HSV + 2×2 网格 HSV + RGB\n"
-        "• 纹理特征：多尺度 Uniform LBP (P=8,R=1 & P=16,R=2)\n"
-        "• 局部特征：ORB + MiniBatch K-Means(256) + TF-IDF BoVW",
-        fc="#F0FDF4",
-        ec="#166534",
-        title_color="#166534",
+        "• 颜色直方图：全局 HSV + 2×2 网格 HSV + RGB (864d)\n"
+        "• 纹理特征：多尺度 Uniform LBP P=8,R=1 / P=16,R=2 (140d)\n"
+        "• 局部特征：ORB + Gallery K-Means(256) + TF-IDF BoVW (256d)",
     )
-
     draw_box(
         53,
-        28,
+        28.0,
         44,
-        13.5,
+        13.6,
         "2B. CNN 深度特征与微调模块（features/deep.py）",
         "224×224 ImageNet 标准化 · GAP 池化 + L2 归一化\n"
         "• 预训练骨干：ResNet-18 (512d) / ResNet-50 (2048d)\n"
         "• 领域微调：RTX 4060 GPU 严格仅在 Gallery 内微调 ResNet-50\n"
         "• 降维压缩：Gallery 拟合 PCA (256d / 128d) + 再 L2 归一化",
-        fc="#EFF6FF",
-        ec="#1D4ED8",
-        title_color="#1D4ED8",
     )
 
-    # Stage 3: Fusion & Retrieval Engine
+    # Layer 3
     draw_box(
         3,
         12.5,
@@ -522,13 +682,9 @@ def render_architecture_diagram(output_png: Path) -> bool:
         11.0,
         "3A. 多特征融合引擎（retrieval/fusion.py）",
         "• 特征级融合：Norm([√(1-α)·f_trad ; √α·f_cnn])\n"
-        "• 分数级融合：Min-Max 归一化后 α·S_cnn + (1-α)·S_trad\n"
+        "• 分数级融合：单查询 Min-Max 归一化后 α·S_cnn + (1-α)·S_trad\n"
         "• 支持权重 α ∈ [0, 1] 灵活调节与消融实验",
-        fc="#FFF7ED",
-        ec="#C2410C",
-        title_color="#9A3412",
     )
-
     draw_box(
         53,
         12.5,
@@ -536,57 +692,283 @@ def render_architecture_diagram(output_png: Path) -> bool:
         11.0,
         "3B. 相似度度量与索引加速（retrieval/metrics.py）",
         "• 距离度量：余弦相似度 / 欧氏距离 (L2) / 曼哈顿距离 (L1)\n"
-        "• 检索引擎：Brute-Force 精确检索（基线）\n"
+        "• 精确基线：NumPy 向量化 Brute-Force 暴力检索\n"
         "• 近似加速：Faiss IndexFlatIP / IVF-Flat / HNSW",
-        fc="#FEFCE8",
-        ec="#A16207",
-        title_color="#854D0E",
     )
 
-    # Stage 4: Evaluation & Visualization / Web UI
+    # Layer 4
     draw_box(
         3,
         1.5,
         44,
         7.5,
         "4A. 定量评估与鲁棒性基准（retrieval/evaluator.py）",
-        "Precision@K · Recall@K · mAP · 10 类别热力图 · 4 种扰动鲁棒性",
-        fc="#F5F3FF",
-        ec="#6D28D9",
-        title_color="#5B21B6",
+        "Precision@K · Recall@K · mAP · 10 类别热力图 · 4 类扰动鲁棒性",
     )
-
     draw_box(
         53,
         1.5,
         44,
         7.5,
-        "4B. 交互式系统与成果展示（app/ & notebooks/ & report/）",
-        "Streamlit Web 实时检索 UI · Jupyter Notebook · 300-DPI 论文图表",
-        fc="#FDF2F8",
-        ec="#BE185D",
-        title_color="#9D174D",
+        "4B. 交互式系统与可视化交付（app/ & notebooks/）",
+        "Streamlit 实时以图搜图 Web UI · Jupyter Notebook · 300-DPI 图表",
     )
 
-    # Connecting Arrows (aligned flush to padded FancyBboxPatch edges +/- 0.6)
-    draw_arrow(25, 45.4, 25, 42.1)
-    draw_arrow(75, 45.4, 75, 42.1)
-    draw_arrow(25, 27.4, 25, 24.1)
-    draw_arrow(68, 27.4, 36, 24.1)
-    draw_arrow(75, 27.4, 75, 24.1)
-    draw_arrow(47.6, 18.0, 52.4, 18.0)
-    draw_arrow(25, 11.9, 25, 9.6)
-    draw_arrow(75, 11.9, 75, 9.6)
-    draw_arrow(47.6, 5.2, 52.4, 5.2)
+    # Crisp Black Arrows (flush with box edges +/- 0.5 pad)
+    draw_arrow(25, 45.5, 25, 42.1)
+    draw_arrow(75, 45.5, 75, 42.1)
+    draw_arrow(25, 27.5, 25, 24.0)
+    draw_arrow(67, 27.5, 37, 24.0)
+    draw_arrow(75, 27.5, 75, 24.0)
+    draw_arrow(47.5, 18.0, 52.5, 18.0)
+    draw_arrow(25, 12.0, 25, 9.5)
+    draw_arrow(75, 12.0, 75, 9.5)
+    draw_arrow(47.5, 5.2, 52.5, 5.2)
 
-    plt.tight_layout(pad=0.3)
+    output_png.parent.mkdir(parents=True, exist_ok=True)
+    plt.tight_layout(pad=0.25)
     fig.savefig(output_png, dpi=300, bbox_inches="tight", facecolor="white")
     plt.close(fig)
+    _enforce_strict_monochrome_png(output_png)
+    return True
+
+
+def render_dataflow_diagram_bw(output_png: Path) -> bool:
+    """Render 图 3-2 系统数据流与多特征融合流程图 in crisp pure BLACK & WHITE with zero line crossings."""
+    try:
+        plt = _setup_bw_matplotlib()
+        from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+    except Exception:
+        return False
+
+    fig, ax = plt.subplots(figsize=(11.4, 7.6), dpi=300, facecolor="white")
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 74)
+    ax.axis("off")
+
+    def box(
+        x: float,
+        y: float,
+        w: float,
+        h: float,
+        text: str,
+        fontsize: float = 8.2,
+        bold: bool = False,
+        ls: str = "-",
+        lw: float = 1.25,
+    ) -> None:
+        ax.add_patch(
+            FancyBboxPatch(
+                (x, y),
+                w,
+                h,
+                boxstyle="round,pad=0.3,rounding_size=0.6",
+                facecolor="#FFFFFF",
+                edgecolor="#000000",
+                linestyle=ls,
+                linewidth=lw,
+                zorder=3,
+            )
+        )
+        ax.text(
+            x + w / 2,
+            y + h / 2,
+            text,
+            ha="center",
+            va="center",
+            fontsize=fontsize,
+            fontweight="bold" if bold else "normal",
+            color="#000000",
+            linespacing=1.28,
+            zorder=4,
+        )
+
+    def arrow(x1: float, y1: float, x2: float, y2: float, ls: str = "-") -> None:
+        ax.add_patch(
+            FancyArrowPatch(
+                (x1, y1),
+                (x2, y2),
+                arrowstyle="-|>,head_length=5.6,head_width=3.1",
+                color="#000000",
+                linestyle=ls,
+                linewidth=1.2,
+                zorder=2,
+            )
+        )
+
+    def seg(pts: list[tuple[float, float]], ls: str = "-") -> None:
+        xs = [p[0] for p in pts]
+        ys = [p[1] for p in pts]
+        ax.plot(xs, ys, color="#000000", linestyle=ls, linewidth=1.2, zorder=2)
+
+    # Title
+    ax.text(
+        50,
+        71.8,
+        "系统数据流、防泄露隔离机制与多特征融合检索流程图",
+        ha="center",
+        va="center",
+        fontsize=12.6,
+        fontweight="bold",
+        color="#000000",
+    )
+
+    # Row 1: Dataset -> Cleaning -> Split (y = 61.0 .. 68.5)
+    box(3.0, 61.5, 21.0, 6.5, "CIFAR-10 原始图像池\n60,000 张 (32×32 RGB)\nTrain 50k + Test 10k", bold=True)
+    box(28.5, 61.5, 25.0, 6.5, "数据清洗与防泄露检验\n格式/低方差(σ<2.0)过滤\nMD5 精确去重 + dHash 核查")
+    box(58.0, 61.5, 17.5, 6.5, "分层均衡抽样\n20,000 张 (seed=42)\n10 类 × 2,000 张")
+    box(80.5, 65.2, 16.5, 3.6, "Gallery (80%, 16,000)", fontsize=8.0, bold=True)
+    box(80.5, 60.2, 16.5, 3.6, "Query (20%, 4,000 隔离)", fontsize=8.0, ls="--")
+
+    arrow(24.3, 64.75, 28.2, 64.75)
+    arrow(53.8, 64.75, 57.7, 64.75)
+    # Orthogonal split from Sampling -> Gallery & Query
+    seg([(75.8, 64.75), (78.0, 64.75), (78.0, 67.0)])
+    arrow(78.0, 67.0, 80.2, 67.0)
+    seg([(78.0, 64.75), (78.0, 62.0)])
+    arrow(78.0, 62.0, 80.2, 62.0)
+
+    # Clean Horizontal Feed Channel at y = 57.5 from Split -> Left Feed Bus at x = 1.6
+    seg([(88.75, 59.9), (88.75, 57.5), (1.6, 57.5), (1.6, 33.2)])
+
+    # Dashed Anti-Leakage Frame (y = 27.5 .. 55.6)
+    ax.add_patch(
+        FancyBboxPatch(
+            (3.0, 27.6),
+            93.2,
+            27.6,
+            boxstyle="round,pad=0.3,rounding_size=0.9",
+            facecolor="none",
+            edgecolor="#000000",
+            linestyle="--",
+            linewidth=1.1,
+            zorder=1,
+        )
+    )
+    ax.text(
+        4.6,
+        53.8,
+        "并行双支路特征提取（防泄露约束：ORB 视觉词典、PCA 投影矩阵、ResNet-50 领域微调均严格仅拟合 Gallery）",
+        ha="left",
+        va="center",
+        fontsize=8.2,
+        fontweight="bold",
+        color="#000000",
+    )
+
+    # Upper Lane: Traditional Features (y = 39.2 .. 51.8)
+    box(5.0, 42.3, 14.5, 6.2, "传统支路预处理\n128×128 RGB\nHSV / 灰度图", bold=True)
+    box(24.5, 48.2, 37.5, 3.6, "color_hist (864d)：全局 HSV + 2×2 网格 HSV + RGB", fontsize=8.0)
+    box(24.5, 43.6, 37.5, 3.6, "lbp (140d)：多尺度 Uniform LBP (P=8,R=1 / P=16,R=2)", fontsize=8.0)
+    box(24.5, 39.0, 37.5, 3.6, "orb_bovw (256d)：ORB + MiniBatch K-Means(仅Gallery) + TF-IDF", fontsize=7.9)
+    box(67.5, 42.0, 26.5, 6.8, "trad_combined (1260d)\n三类传统特征单位 L2 归一化\n拼接 + 二次 L2 归一化", bold=True)
+
+    # Feed from left bus x=1.6 into Upper Lane
+    arrow(1.6, 45.4, 4.7, 45.4)
+    # Orthogonal fan-out x = 22.0 from Preprocess -> 3 traditional boxes
+    seg([(19.8, 45.4), (22.0, 45.4), (22.0, 50.0)])
+    arrow(22.0, 50.0, 24.2, 50.0)
+    arrow(22.0, 45.4, 24.2, 45.4)
+    seg([(22.0, 45.4), (22.0, 40.8)])
+    arrow(22.0, 40.8, 24.2, 40.8)
+    # Orthogonal fan-in x = 64.6 from 3 traditional boxes -> trad_combined
+    seg([(62.3, 50.0), (64.6, 50.0), (64.6, 40.8), (62.3, 40.8)])
+    seg([(62.3, 45.4), (64.6, 45.4)])
+    arrow(64.6, 45.4, 67.2, 45.4)
+
+    # Lower Lane: Deep CNN Features (y = 29.4 .. 36.8)
+    box(5.0, 29.8, 14.5, 6.8, "CNN 支路预处理\n224×224 RGB\nImageNet 标准化", bold=True)
+    box(23.5, 29.8, 20.5, 6.8, "预训练骨干提取\nResNet-18 (512d)\nResNet-50 (2048d) GAP")
+    box(48.0, 29.8, 21.5, 6.8, "RTX 4060 领域微调\nGallery 90/10 划分 (15轮)\nresnet50_ft (val 96.0%)")
+    box(73.5, 29.8, 20.5, 6.8, "PCA 降维与归一化\nGallery PCA (256d/128d)\n二次 L2 单位球面投影", bold=True)
+
+    # Feed from left bus x=1.6 into Lower Lane + clean horizontal arrows
+    arrow(1.6, 33.2, 4.7, 33.2)
+    arrow(19.8, 33.2, 23.2, 33.2)
+    arrow(44.3, 33.2, 47.7, 33.2)
+    arrow(69.8, 33.2, 73.2, 33.2)
+
+    # Clean Output Bus BELOW Dashed Frame (y = 24.8) — ZERO crossings!
+    # trad_combined exits right to outer vertical channel x=98.2 -> down to y=24.8
+    seg([(94.3, 45.4), (98.2, 45.4), (98.2, 24.8), (25.0, 24.8)])
+    # Deep CNN exits down from x=83.75 -> joins bus at y=24.8
+    seg([(83.75, 29.5), (83.75, 24.8)])
+    # Also label the bus cleanly
+    ax.text(
+        50.0,
+        25.7,
+        "L2 归一化特征向量输出（f_trad 与 f_cnn）",
+        ha="center",
+        va="bottom",
+        fontsize=7.8,
+        color="#000000",
+    )
+
+    # Row 3: Dual Fusion Strategies (y = 13.0 .. 22.0)
+    box(
+        3.5,
+        13.2,
+        43.0,
+        8.6,
+        "策略 A：特征级融合（Feature-level Fusion）\n"
+        "加权拼接 f_fuse = Norm([√(1-α)·f_trad ; √α·f_cnn])\n"
+        "生成单一 3308d 融合向量 → 直接构建 Faiss HNSW/IVF 索引",
+        lw=1.35,
+    )
+    box(
+        53.5,
+        13.2,
+        43.0,
+        8.6,
+        "策略 B：分数级融合（Score-level Fusion）\n"
+        "双支路独立计算 S_trad 与 S_cnn → 单查询 Min-Max 归一化\n"
+        "加权合成 S_final = α·S_cnn + (1-α)·S_trad (α ∈ [0, 1])",
+        lw=1.35,
+    )
+
+    arrow(25.0, 24.8, 25.0, 22.1)
+    arrow(75.0, 24.8, 75.0, 22.1)
+
+    # Row 4: Retrieval Engine & Outputs (y = 1.6 .. 9.6)
+    box(
+        3.5,
+        1.6,
+        43.0,
+        8.0,
+        "检索引擎与相似度计算（Cosine / L2 / L1）\n"
+        "Brute-Force 精确基线  vs  Faiss FlatIP / IVF-Flat / HNSW\n"
+        "输出 Top-K 相似图像序列与单次查询延迟 (ms)",
+        bold=True,
+        lw=1.45,
+    )
+    box(
+        53.5,
+        1.6,
+        43.0,
+        8.0,
+        "定量评测与可视化交互系统输出\n"
+        "P@K / R@K / mAP / α 消融 / 10 类热力图 / 4 类扰动鲁棒性\n"
+        "Streamlit 实时 Web 演示 · Jupyter Notebook · 课程设计报告",
+        bold=True,
+        lw=1.45,
+    )
+
+    # Clean Orthogonal Routing from Strategy A & B into Retrieval Engine -> Outputs
+    arrow(25.0, 12.9, 25.0, 9.9)
+    seg([(75.0, 12.9), (75.0, 11.4), (36.0, 11.4)])
+    arrow(36.0, 11.4, 36.0, 9.9)
+    arrow(46.8, 5.6, 53.2, 5.6)
+
+    output_png.parent.mkdir(parents=True, exist_ok=True)
+    plt.tight_layout(pad=0.25)
+    fig.savefig(output_png, dpi=300, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    _enforce_strict_monochrome_png(output_png)
     return True
 
 
 # ---------------------------------------------------------------------------
-# Inline Markdown Formatting Parser
+# Inline Markdown Formatting Parser (Pure Black, Native Word Sub/Sup Math)
 # ---------------------------------------------------------------------------
 INLINE_PATTERN = re.compile(
     r"(\$`[^`\n]+?`\$|\*\*(?:(?!\*\*).)+?\*\*|`[^`]+?`|\$[^$\n]+?\$|\*[^*\n]+?\*|\[[^\]]+?\]\([^)]+?\))"
@@ -597,107 +979,66 @@ def add_formatted_runs(
     paragraph: Any,
     text: str,
     base_size: float = 10.5,
-    base_color: RGBColor = BODY_DARK,
     base_bold: bool = False,
     cn_font: str = FONT_BODY_CN,
 ) -> None:
-    """Parse bold, italic, inline code, inline math ($`...`$ and $...$), and links into styled Runs."""
+    """Parse bold, italic, inline code, inline math ($`...`$ and $...$), and links into pure-black Runs."""
     pos = 0
     for match in INLINE_PATTERN.finditer(text):
         if match.start() > pos:
             plain = text[pos : match.start()]
             run = paragraph.add_run(plain)
-            set_run_fonts(run, cn_font, FONT_LATIN, size_pt=base_size, bold=base_bold, color=base_color)
+            set_run_fonts(run, cn_font, FONT_LATIN, size_pt=base_size, bold=base_bold)
 
         token = match.group(0)
         if token.startswith("$`") and token.endswith("`$"):
-            math_txt = latex_to_unicode(token[2:-2])
-            run = paragraph.add_run(math_txt)
-            set_run_fonts(
-                run,
-                FONT_BODY_CN,
-                FONT_LATIN,
-                size_pt=base_size,
-                bold=base_bold,
-                italic=False,
-                color=base_color,
-            )
+            add_inline_math_runs(paragraph, token[2:-2], base_size=base_size, base_bold=base_bold)
         elif token.startswith("**") and token.endswith("**"):
-            inner = token[2:-2]
             add_formatted_runs(
                 paragraph,
-                inner,
+                token[2:-2],
                 base_size=base_size,
-                base_color=base_color,
                 base_bold=True,
                 cn_font=cn_font,
             )
         elif token.startswith("`") and token.endswith("`"):
-            code_txt = token[1:-1]
-            run = paragraph.add_run(code_txt)
-            set_run_fonts(
-                run,
-                FONT_BODY_CN,
-                FONT_MONO,
-                size_pt=max(base_size - 0.8, 8.5),
-                bold=base_bold,
-                color=CODE_COLOR,
-            )
+            run = paragraph.add_run(token[1:-1])
+            set_run_fonts(run, cn_font, FONT_MONO, size_pt=base_size, bold=base_bold)
         elif token.startswith("$") and token.endswith("$"):
-            math_txt = latex_to_unicode(token[1:-1])
-            run = paragraph.add_run(math_txt)
-            set_run_fonts(
-                run,
-                FONT_BODY_CN,
-                FONT_LATIN,
-                size_pt=base_size,
-                bold=base_bold,
-                italic=False,
-                color=base_color,
-            )
+            add_inline_math_runs(paragraph, token[1:-1], base_size=base_size, base_bold=base_bold)
         elif token.startswith("*") and token.endswith("*"):
-            inner = token[1:-1]
-            run = paragraph.add_run(inner)
-            set_run_fonts(
-                run,
-                cn_font,
-                FONT_LATIN,
-                size_pt=base_size,
-                bold=base_bold,
-                italic=True,
-                color=base_color,
-            )
+            run = paragraph.add_run(token[1:-1])
+            set_run_fonts(run, cn_font, FONT_LATIN, size_pt=base_size, bold=base_bold, italic=True)
         elif token.startswith("[") and "](" in token:
             link_label = token[1 : token.index("](")]
             run = paragraph.add_run(link_label)
-            set_run_fonts(run, cn_font, FONT_LATIN, size_pt=base_size, bold=base_bold, color=NAVY_PRIMARY)
+            set_run_fonts(run, cn_font, FONT_LATIN, size_pt=base_size, bold=base_bold)
 
         pos = match.end()
 
     if pos < len(text):
-        tail = text[pos:]
-        run = paragraph.add_run(tail)
-        set_run_fonts(run, cn_font, FONT_LATIN, size_pt=base_size, bold=base_bold, color=base_color)
+        run = paragraph.add_run(text[pos:])
+        set_run_fonts(run, cn_font, FONT_LATIN, size_pt=base_size, bold=base_bold)
 
 
 # ---------------------------------------------------------------------------
-# Document Scaffolding (Page Setup, Cover, TOC, Header/Footer)
+# Document Scaffolding (Hunan University Template Page Setup, Cover, TOC)
 # ---------------------------------------------------------------------------
 def configure_document(doc: Document) -> None:
-    """Apply A4 margins, base styles, running header/footer, and TOC update flag."""
+    """Apply Hunan University A4 margins, pure-black styles, and pure-black header/footer."""
     section = doc.sections[0]
     section.page_width = Cm(21.0)
     section.page_height = Cm(29.7)
     section.top_margin = Cm(2.54)
     section.bottom_margin = Cm(2.54)
-    section.left_margin = Cm(2.8)
-    section.right_margin = Cm(2.8)
+    section.left_margin = Cm(3.17)
+    section.right_margin = Cm(3.17)
     section.different_first_page_header_footer = True
 
     normal = doc.styles["Normal"]
     normal.font.name = FONT_LATIN
     normal.font.size = Pt(10.5)
-    normal.font.color.rgb = BODY_DARK
+    normal.font.color.rgb = BLACK
     rpr = normal.element.get_or_add_rPr()
     rfonts = rpr.find(qn("w:rFonts"))
     if rfonts is None:
@@ -706,19 +1047,20 @@ def configure_document(doc: Document) -> None:
     rfonts.set(qn("w:ascii"), FONT_LATIN)
     rfonts.set(qn("w:hAnsi"), FONT_LATIN)
     rfonts.set(qn("w:eastAsia"), FONT_BODY_CN)
+    rfonts.set(qn("w:cs"), FONT_LATIN)
 
-    # Configure Heading 1..3 styles for Word navigation pane & TOC
+    # Configure Heading 1..3 in strict pure black (#000000)
     heading_specs = [
-        ("Heading 1", 16.0, NAVY_PRIMARY, 16, 8),
-        ("Heading 2", 13.5, SLATE_SUBHEAD, 12, 6),
-        ("Heading 3", 11.5, BODY_DARK, 8, 4),
+        ("Heading 1", 15.0, 14, 6),
+        ("Heading 2", 12.5, 10, 4),
+        ("Heading 3", 11.0, 8, 3),
     ]
-    for style_name, sz, clr, before, after in heading_specs:
+    for style_name, sz, before, after in heading_specs:
         st = doc.styles[style_name]
         st.font.name = FONT_LATIN
         st.font.size = Pt(sz)
         st.font.bold = True
-        st.font.color.rgb = clr
+        st.font.color.rgb = BLACK
         st.paragraph_format.space_before = Pt(before)
         st.paragraph_format.space_after = Pt(after)
         st.paragraph_format.keep_with_next = True
@@ -730,138 +1072,247 @@ def configure_document(doc: Document) -> None:
         srfonts.set(qn("w:ascii"), FONT_LATIN)
         srfonts.set(qn("w:hAnsi"), FONT_LATIN)
         srfonts.set(qn("w:eastAsia"), FONT_HEAD_CN)
+        srfonts.set(qn("w:cs"), FONT_LATIN)
 
-    # Running Header (non-cover pages)
+    # Pure Black Running Header (suppressed on cover page)
     header_p = section.header.paragraphs[0]
-    header_p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    h_run = header_p.add_run("《智能信息处理》课程设计报告 — 基于传统特征与卷积神经网络融合的图像检索系统")
-    set_run_fonts(h_run, FONT_BODY_CN, FONT_LATIN, size_pt=8.5, color=MUTED_GRAY)
+    header_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    h_run = header_p.add_run("湖南大学《智能信息处理》课程设计报告")
+    set_run_fonts(h_run, FONT_BODY_CN, FONT_LATIN, size_pt=9.0)
     ppr = header_p._p.get_or_add_pPr()
     ppr.append(
         parse_xml(
             f'<w:pBdr {nsdecls("w")}>'
-            f'  <w:bottom w:val="single" w:sz="4" w:space="4" w:color="CBD5E1"/>'
+            f'  <w:bottom w:val="single" w:sz="4" w:space="4" w:color="{BLACK_HEX}"/>'
             f"</w:pBdr>"
         )
     )
 
-    # Running Footer with Page X / Y
+    # Pure Black Running Footer with Page X / Y
     footer_p = section.footer.paragraphs[0]
     footer_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    f1 = footer_p.add_run("第 ")
-    set_run_fonts(f1, FONT_BODY_CN, FONT_LATIN, size_pt=9.0, color=MUTED_GRAY)
-    add_field(footer_p, "PAGE", size_pt=9.0, color=MUTED_GRAY)
-    f2 = footer_p.add_run(" 页 / 共 ")
-    set_run_fonts(f2, FONT_BODY_CN, FONT_LATIN, size_pt=9.0, color=MUTED_GRAY)
-    add_field(footer_p, "NUMPAGES", size_pt=9.0, color=MUTED_GRAY)
-    f3 = footer_p.add_run(" 页")
-    set_run_fonts(f3, FONT_BODY_CN, FONT_LATIN, size_pt=9.0, color=MUTED_GRAY)
+    for txt in ("第 ",):
+        r = footer_p.add_run(txt)
+        set_run_fonts(r, FONT_BODY_CN, FONT_LATIN, size_pt=9.0)
+    add_field(footer_p, "PAGE", size_pt=9.0)
+    r_mid = footer_p.add_run(" 页 / 共 ")
+    set_run_fonts(r_mid, FONT_BODY_CN, FONT_LATIN, size_pt=9.0)
+    add_field(footer_p, "NUMPAGES", size_pt=9.0)
+    r_end = footer_p.add_run(" 页")
+    set_run_fonts(r_end, FONT_BODY_CN, FONT_LATIN, size_pt=9.0)
 
     enable_update_fields_on_open(doc)
 
 
-def add_cover_page(doc: Document, title: str, subtitle: str) -> None:
-    """Create a clean, formal university course design report cover page."""
-    for _ in range(3):
-        p = doc.add_paragraph()
-        p.paragraph_format.space_after = Pt(12)
+def add_hnu_cover_page(doc: Document, project_root: Path, title: str) -> None:
+    """Create the official Hunan University single-page cover (Page 1 ONLY, zero blank Page 2)."""
+    assets_dir = project_root / "report" / "assets"
+    logo_title = assets_dir / "hnu_logo_1.png"
+    logo_crest = assets_dir / "hnu_logo_2.png"
 
-    course_p = doc.add_paragraph()
-    course_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r_course = course_p.add_run("《智能信息处理》课程设计报告")
-    set_run_fonts(r_course, FONT_HEAD_CN, FONT_LATIN, size_pt=22, bold=True, color=NAVY_PRIMARY)
-    course_p.paragraph_format.space_after = Pt(24)
+    # Top Calligraphy Logo ("湖南大学")
+    if logo_title.exists():
+        p_logo = doc.add_paragraph()
+        p_logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_logo.paragraph_format.space_before = Pt(4)
+        p_logo.paragraph_format.space_after = Pt(4)
+        p_logo.add_run().add_picture(str(logo_title), width=Inches(3.25))
 
-    # Decorative divider bar
-    bar_p = doc.add_paragraph()
-    bar_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    ppr = bar_p._p.get_or_add_pPr()
-    ppr.append(
-        parse_xml(
-            f'<w:pBdr {nsdecls("w")}>'
-            f'  <w:bottom w:val="single" w:sz="18" w:space="4" w:color="{ACCENT_HEX}"/>'
-            f"</w:pBdr>"
-        )
-    )
-    bar_p.paragraph_format.space_after = Pt(28)
+    # "HUNAN UNIVERSITY" clean bold line (no overlap with crest)
+    p_en = doc.add_paragraph()
+    p_en.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_en.paragraph_format.space_before = Pt(2)
+    p_en.paragraph_format.space_after = Pt(8)
+    r_en = p_en.add_run("HUNAN   UNIVERSITY")
+    set_run_fonts(r_en, FONT_HEAD_CN, FONT_LATIN, size_pt=13.5, bold=True)
 
-    title_p = doc.add_paragraph()
-    title_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r_title = title_p.add_run(title)
-    set_run_fonts(r_title, FONT_HEAD_CN, FONT_LATIN, size_pt=20, bold=True, color=BODY_DARK)
-    title_p.paragraph_format.space_after = Pt(12)
+    # Official Grayscale University Crest
+    if logo_crest.exists():
+        p_crest = doc.add_paragraph()
+        p_crest.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_crest.paragraph_format.space_before = Pt(2)
+        p_crest.paragraph_format.space_after = Pt(18)
+        p_crest.add_run().add_picture(str(logo_crest), width=Inches(2.55))
 
-    sub_p = doc.add_paragraph()
-    sub_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r_sub = sub_p.add_run(subtitle)
-    set_run_fonts(r_sub, FONT_BODY_CN, FONT_LATIN, size_pt=12, color=SLATE_SUBHEAD)
-    sub_p.paragraph_format.space_after = Pt(54)
+    # Report Type Subtitle
+    p_kind = doc.add_paragraph()
+    p_kind.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_kind.paragraph_format.space_before = Pt(2)
+    p_kind.paragraph_format.space_after = Pt(22)
+    r_kind = p_kind.add_run("课程设计报告")
+    set_run_fonts(r_kind, FONT_HEAD_CN, FONT_LATIN, size_pt=22.0, bold=True)
 
-    # Metadata form table
-    meta_rows = [
-        ("课程名称", "智能信息处理"),
-        ("设计题目", title),
-        ("技术路线", "颜色直方图 / LBP / ORB+BoVW + ResNet-18/50 微调 + 特征/分数级融合 + Faiss"),
-        ("开发环境", "Python 3.12 (uv) · PyTorch · OpenCV · scikit-image · Faiss · Streamlit"),
-        ("学    院", "____________________________"),
-        ("专业班级", "____________________________"),
-        ("学生姓名", "____________________________"),
-        ("学    号", "____________________________"),
-        ("指导教师", "____________________________"),
-    ]
-    tbl = doc.add_table(rows=len(meta_rows), cols=2)
+    # Course Name & Balanced Single-Line Project Title (exact template black typography)
+    p_course = doc.add_paragraph()
+    p_course.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    p_course.paragraph_format.left_indent = Cm(0.3)
+    p_course.paragraph_format.space_before = Pt(4)
+    p_course.paragraph_format.space_after = Pt(10)
+    r_c1 = p_course.add_run("课程名称：")
+    set_run_fonts(r_c1, FONT_HEAD_CN, FONT_LATIN, size_pt=13.5, bold=True)
+    r_c2 = p_course.add_run("智能信息处理")
+    set_run_fonts(r_c2, FONT_HEAD_CN, FONT_LATIN, size_pt=13.0, bold=False)
+
+    p_proj = doc.add_paragraph()
+    p_proj.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    p_proj.paragraph_format.left_indent = Cm(0.3)
+    p_proj.paragraph_format.space_before = Pt(2)
+    p_proj.paragraph_format.space_after = Pt(14)
+    r_p1 = p_proj.add_run("项目题目：")
+    set_run_fonts(r_p1, FONT_HEAD_CN, FONT_LATIN, size_pt=13.5, bold=True)
+    # 12.0 pt ensures "项目题目：基于传统特征与卷积神经网络融合的图像检索系统" fits cleanly on ONE single line
+    r_p2 = p_proj.add_run(title)
+    set_run_fonts(r_p2, FONT_HEAD_CN, FONT_LATIN, size_pt=12.0, bold=False)
+
+    # Student Information Label + Clean Black-Bordered Blank Table (matching template)
+    p_stu = doc.add_paragraph()
+    p_stu.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    p_stu.paragraph_format.left_indent = Cm(0.3)
+    p_stu.paragraph_format.space_before = Pt(2)
+    p_stu.paragraph_format.space_after = Pt(8)
+    r_stu = p_stu.add_run("学生信息：")
+    set_run_fonts(r_stu, FONT_HEAD_CN, FONT_LATIN, size_pt=13.5, bold=True)
+
+    tbl = doc.add_table(rows=2, cols=3)
     tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
     tbl.autofit = False
-    col_widths = [Cm(3.6), Cm(10.6)]
-    for idx, (label, value) in enumerate(meta_rows):
-        row = tbl.rows[idx]
-        c0, c1 = row.cells[0], row.cells[1]
-        c0.width, c1.width = col_widths[0], col_widths[1]
-        set_cell_margins(c0, top=70, bottom=70, left=80, right=80)
-        set_cell_margins(c1, top=70, bottom=70, left=80, right=80)
-        set_cell_borders(c0, bottom=("single", 4, "E2E8F0"))
-        set_cell_borders(c1, bottom=("single", 4, "E2E8F0"))
+    col_widths_cm = [4.2, 4.8, 5.0]
+    headers = ["姓名", "班级", "学号"]
+    for ri in range(2):
+        row = tbl.rows[ri]
+        set_row_height(row, 0.92 if ri == 0 else 1.05, rule="exact")
+        for ci in range(3):
+            cell = row.cells[ci]
+            cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+            set_cell_margins(cell, top=60, bottom=60, left=80, right=80)
+            b = ("single", 6, BLACK_HEX)
+            set_cell_borders(cell, top=b, bottom=b, left=b, right=b)
+            cp = cell.paragraphs[0]
+            cp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            cp.paragraph_format.space_before = Pt(0)
+            cp.paragraph_format.space_after = Pt(0)
+            if ri == 0:
+                rh = cp.add_run(headers[ci])
+                set_run_fonts(rh, FONT_HEAD_CN, FONT_LATIN, size_pt=12.0, bold=True)
+            else:
+                rb = cp.add_run("")
+                set_run_fonts(rb, FONT_BODY_CN, FONT_LATIN, size_pt=12.0)
+    _set_table_col_widths(tbl, col_widths_cm)
 
-        p0 = c0.paragraphs[0]
-        p0.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-        r0 = p0.add_run(f"{label}：")
-        set_run_fonts(r0, FONT_HEAD_CN, FONT_LATIN, size_pt=11, bold=True, color=NAVY_PRIMARY)
+    # College Name & Advisor (blank for user to fill)
+    p_col = doc.add_paragraph()
+    p_col.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    p_col.paragraph_format.left_indent = Cm(0.3)
+    p_col.paragraph_format.space_before = Pt(22)
+    p_col.paragraph_format.space_after = Pt(12)
+    r_col1 = p_col.add_run("学院名称：")
+    set_run_fonts(r_col1, FONT_HEAD_CN, FONT_LATIN, size_pt=13.5, bold=True)
+    r_col2 = p_col.add_run("电气工程与信息学院")
+    set_run_fonts(r_col2, FONT_HEAD_CN, FONT_LATIN, size_pt=13.0, bold=False)
 
-        p1 = c1.paragraphs[0]
-        p1.alignment = WD_ALIGN_PARAGRAPH.LEFT
-        r1 = p1.add_run(value)
-        set_run_fonts(r1, FONT_BODY_CN, FONT_LATIN, size_pt=10.5, color=BODY_DARK)
+    p_adv = doc.add_paragraph()
+    p_adv.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    p_adv.paragraph_format.left_indent = Cm(0.3)
+    p_adv.paragraph_format.space_before = Pt(2)
+    p_adv.paragraph_format.space_after = Pt(0)
+    r_adv1 = p_adv.add_run("指导老师：")
+    set_run_fonts(r_adv1, FONT_HEAD_CN, FONT_LATIN, size_pt=13.5, bold=True)
 
     doc.add_page_break()
 
-    # Table of Contents Page
-    toc_title = doc.add_paragraph()
-    toc_title.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r_toc = toc_title.add_run("目    录")
-    set_run_fonts(r_toc, FONT_HEAD_CN, FONT_LATIN, size_pt=16, bold=True, color=NAVY_PRIMARY)
-    toc_title.paragraph_format.space_after = Pt(12)
 
-    toc_p = doc.add_paragraph()
-    add_field(toc_p, r'TOC \o "1-3" \h \z \u', size_pt=10.5, color=BODY_DARK)
+def add_toc_page(doc: Document, toc_entries: list[tuple[int, str]]) -> None:
+    """Create a pure-black readable Table of Contents wrapped inside a native Word TOC field."""
+    p_title = doc.add_paragraph()
+    p_title.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_title.paragraph_format.space_before = Pt(6)
+    p_title.paragraph_format.space_after = Pt(14)
+    r_t = p_title.add_run("目    录")
+    set_run_fonts(r_t, FONT_HEAD_CN, FONT_LATIN, size_pt=16.0, bold=True)
 
-    hint_p = doc.add_paragraph()
-    hint_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    hint_p.paragraph_format.space_before = Pt(8)
-    r_hint = hint_p.add_run("（在 Microsoft Word / WPS 中打开文档时，右键目录区域选择“更新域”即可刷新精确页码）")
-    set_run_fonts(r_hint, FONT_BODY_CN, FONT_LATIN, size_pt=9.0, color=MUTED_GRAY)
+    # Begin Word TOC field, embed readable cached entries between separate & end so BOTH
+    # Word (updateable field without duplication) and LibreOffice/PDF render a full black TOC!
+    p_begin = doc.add_paragraph()
+    p_begin.paragraph_format.space_before = Pt(0)
+    p_begin.paragraph_format.space_after = Pt(0)
+    r_beg = p_begin.add_run()
+    set_run_fonts(r_beg, FONT_BODY_CN, FONT_LATIN, size_pt=10.5)
+    r_beg._r.append(parse_xml(f'<w:fldChar {nsdecls("w")} w:fldCharType="begin"/>'))
+    r_beg._r.append(
+        parse_xml(f'<w:instrText {nsdecls("w")} xml:space="preserve"> TOC \\o "1-3" \\h \\z \\u </w:instrText>')
+    )
+    r_beg._r.append(parse_xml(f'<w:fldChar {nsdecls("w")} w:fldCharType="separate"/>'))
+
+    for level, raw_heading in toc_entries:
+        if level > 2:
+            continue  # Keep TOC crisp on 1 single page (Chapters + X.Y sections)
+        clean_text = re.sub(r"\$`([^`]+)`\$", lambda m: _preprocess_inline_latex(m.group(1)).replace("_", "").replace("^", ""), raw_heading)
+        clean_text = clean_text.replace("`", "").replace("**", "")
+        p_ent = doc.add_paragraph()
+        if level == 1:
+            p_ent.paragraph_format.left_indent = Cm(0.0)
+            p_ent.paragraph_format.space_before = Pt(5)
+            p_ent.paragraph_format.space_after = Pt(2)
+            p_ent.paragraph_format.line_spacing = 1.25
+            r_e = p_ent.add_run(clean_text)
+            set_run_fonts(r_e, FONT_HEAD_CN, FONT_LATIN, size_pt=10.5, bold=True)
+        else:
+            p_ent.paragraph_format.left_indent = Cm(0.75)
+            p_ent.paragraph_format.space_before = Pt(1)
+            p_ent.paragraph_format.space_after = Pt(1)
+            p_ent.paragraph_format.line_spacing = 1.2
+            r_e = p_ent.add_run(clean_text)
+            set_run_fonts(r_e, FONT_BODY_CN, FONT_LATIN, size_pt=10.0, bold=False)
+
+    p_end = doc.add_paragraph()
+    p_end.paragraph_format.space_before = Pt(6)
+    p_end.paragraph_format.space_after = Pt(0)
+    r_end = p_end.add_run()
+    set_run_fonts(r_end, FONT_BODY_CN, FONT_LATIN, size_pt=9.0)
+    r_end._r.append(parse_xml(f'<w:fldChar {nsdecls("w")} w:fldCharType="end"/>'))
 
     doc.add_page_break()
 
 
 # ---------------------------------------------------------------------------
-# Block Renderers (Tables, Images, Code, Math, Headings, Lists, Paragraphs)
+# Block Renderers (Pure Black Three-Line Tables, Equations, Figures, Text)
 # ---------------------------------------------------------------------------
 def add_three_line_table(doc: Document, headers: list[str], rows: list[list[str]], alignments: list[str]) -> None:
-    """Render an academic three-line table (三线表) with repeating header row."""
+    """Render a classic pure-black-and-white academic three-line table (三线表, zero shading)."""
     ncols = len(headers)
     table = doc.add_table(rows=1 + len(rows), cols=ncols)
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
-    table.autofit = True
+    table.autofit = False
+
+    # Smart proportional column widths totaling 14.66 cm (exact A4 content width with 3.17 cm margins)
+    total_w_cm = 14.66
+    if ncols >= 10:
+        hdr_sz, cell_sz, pad_lr = 7.5, 7.2, 24
+        # Give col 0 generous space for method/class names
+        first_w = 3.50 if "检索方案" in headers[0] else 2.26
+        rest_w = (total_w_cm - first_w) / (ncols - 1)
+        col_widths_cm = [first_w] + [rest_w] * (ncols - 1)
+    elif ncols == 9:
+        hdr_sz, cell_sz, pad_lr = 7.8, 7.5, 28
+        col_widths_cm = [2.45, 1.85] + [(total_w_cm - 4.30) / 7.0] * 7
+    elif ncols == 8:
+        hdr_sz, cell_sz, pad_lr = 8.0, 7.8, 34
+        col_widths_cm = [2.45, 1.95] + [(total_w_cm - 4.40) / 6.0] * 6
+    elif ncols == 7:
+        hdr_sz, cell_sz, pad_lr = 8.2, 7.8, 38
+        col_widths_cm = [2.65] + [(total_w_cm - 2.65) / 6.0] * 6
+    elif ncols == 5:
+        hdr_sz, cell_sz, pad_lr = 8.5, 8.2, 50
+        col_widths_cm = [2.26] + [(total_w_cm - 2.26) / 4.0] * 4
+    elif ncols == 3:
+        hdr_sz, cell_sz, pad_lr = 9.0, 8.5, 60
+        col_widths_cm = [3.60, 4.10, 6.96]
+    elif ncols == 2:
+        hdr_sz, cell_sz, pad_lr = 9.0, 8.5, 65
+        col_widths_cm = [4.20, 10.46]
+    else:
+        hdr_sz, cell_sz, pad_lr = 8.8, 8.4, 55
+        col_widths_cm = [total_w_cm / ncols] * ncols
 
     def _wd_align(spec: str) -> Any:
         if spec == "center":
@@ -879,20 +1330,20 @@ def add_three_line_table(doc: Document, headers: list[str], rows: list[list[str]
     for j, text in enumerate(headers):
         cell = hdr_row.cells[j]
         cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
-        set_cell_shading(cell, HEADER_BG_HEX)
-        set_cell_margins(cell, top=80, bottom=80, left=80, right=80)
+        set_cell_margins(cell, top=55, bottom=55, left=pad_lr, right=pad_lr)
         set_cell_borders(
             cell,
-            top=("single", 12, ACCENT_HEX),
-            bottom=("single", 6, ACCENT_HEX),
+            top=("single", 12, BLACK_HEX),
+            bottom=("single", 6, BLACK_HEX),
         )
         p = cell.paragraphs[0]
         p.alignment = _wd_align(alignments[j] if j < len(alignments) else "center")
         p.paragraph_format.space_before = Pt(1)
         p.paragraph_format.space_after = Pt(1)
-        add_formatted_runs(p, text.strip(), base_size=9.5, base_color=NAVY_PRIMARY, base_bold=True, cn_font=FONT_HEAD_CN)
+        p.paragraph_format.line_spacing = 1.15
+        add_formatted_runs(p, text.strip(), base_size=hdr_sz, base_bold=True, cn_font=FONT_HEAD_CN)
 
-    # Data rows
+    # Data rows (strictly pure white background, pure black bottom closing line)
     for i, rdata in enumerate(rows):
         row = table.rows[i + 1]
         r_trpr = row._tr.get_or_add_trPr()
@@ -902,21 +1353,22 @@ def add_three_line_table(doc: Document, headers: list[str], rows: list[list[str]
             val = rdata[j].strip() if j < len(rdata) else ""
             cell = row.cells[j]
             cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
-            if i % 2 == 1:
-                set_cell_shading(cell, ZEBRA_BG_HEX)
-            set_cell_margins(cell, top=60, bottom=60, left=80, right=80)
-            bottom_border = ("single", 12, ACCENT_HEX) if is_last else ("single", 2, "E2E8F0")
+            set_cell_margins(cell, top=42, bottom=42, left=pad_lr, right=pad_lr)
+            bottom_border = ("single", 12, BLACK_HEX) if is_last else None
             set_cell_borders(cell, bottom=bottom_border)
 
             p = cell.paragraphs[0]
             p.alignment = _wd_align(alignments[j] if j < len(alignments) else "center")
             p.paragraph_format.space_before = Pt(1)
             p.paragraph_format.space_after = Pt(1)
-            add_formatted_runs(p, val, base_size=9.0, base_color=BODY_DARK)
+            p.paragraph_format.line_spacing = 1.15
+            add_formatted_runs(p, val, base_size=cell_sz, base_bold=False, cn_font=FONT_BODY_CN)
+
+    _set_table_col_widths(table, col_widths_cm)
 
     spacer = doc.add_paragraph()
     spacer.paragraph_format.space_before = Pt(0)
-    spacer.paragraph_format.space_after = Pt(6)
+    spacer.paragraph_format.space_after = Pt(4)
 
 
 def add_image_block(
@@ -924,15 +1376,15 @@ def add_image_block(
     img_path: Path,
     caption: str,
     missing_images: list[str],
-    width_inches: float = 5.9,
-    max_height_inches: float = 7.8,
+    width_inches: float = 5.65,
+    max_height_inches: float = 7.4,
 ) -> None:
-    """Embed a centered PNG image with caption, safely bounded in both width and height."""
+    """Embed a centered PNG image with pure-black caption, bounded within A4 content width."""
     if img_path.exists():
         img_p = doc.add_paragraph()
         img_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        img_p.paragraph_format.space_before = Pt(8)
-        img_p.paragraph_format.space_after = Pt(4)
+        img_p.paragraph_format.space_before = Pt(6)
+        img_p.paragraph_format.space_after = Pt(3)
         img_p.paragraph_format.keep_with_next = True
         target_w = width_inches
         try:
@@ -946,66 +1398,101 @@ def add_image_block(
                     target_w = max_height_inches * (px_w / px_h)
         except Exception:
             pass
-        run = img_p.add_run()
-        run.add_picture(str(img_path), width=Inches(target_w))
+        img_p.add_run().add_picture(str(img_path), width=Inches(target_w))
     else:
         missing_images.append(str(img_path))
         box_p = doc.add_paragraph()
         box_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        box_p.paragraph_format.space_before = Pt(8)
-        box_p.paragraph_format.space_after = Pt(4)
+        box_p.paragraph_format.space_before = Pt(6)
+        box_p.paragraph_format.space_after = Pt(3)
         box_p.paragraph_format.keep_with_next = True
-        set_paragraph_shading(box_p, CODE_BG_HEX)
-        set_paragraph_box_border(box_p, color_hex="94A3B8", size=6)
-        r = box_p.add_run(f"[实验图表待生成：{img_path.name}]")
-        set_run_fonts(r, FONT_BODY_CN, FONT_LATIN, size_pt=9.5, italic=True, color=MUTED_GRAY)
+        r = box_p.add_run(f"[图表缺失：{img_path.name}]")
+        set_run_fonts(r, FONT_BODY_CN, FONT_LATIN, size_pt=9.5)
 
     if caption:
         cap_p = doc.add_paragraph()
         cap_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         cap_p.paragraph_format.space_before = Pt(2)
-        cap_p.paragraph_format.space_after = Pt(10)
-        add_formatted_runs(cap_p, caption, base_size=9.5, base_color=MUTED_GRAY, base_bold=False, cn_font=FONT_HEAD_CN)
+        cap_p.paragraph_format.space_after = Pt(8)
+        add_formatted_runs(cap_p, caption, base_size=9.5, base_bold=False, cn_font=FONT_BODY_CN)
 
 
-def add_display_formula(doc: Document, formula_lines: list[str]) -> None:
+def add_display_formula_block(
+    doc: Document,
+    formula_lines: list[str],
+    tmp_dir: Path,
+    eq_counter: int,
+) -> None:
+    """Render a display equation as crisp 300-DPI pure-black mathtext with right-aligned tag."""
     raw = " ".join(line.strip() for line in formula_lines if line.strip())
-    # Detect optional trailing equation tag: \tag{4-1} or \qquad \text{(4-1)}
+
+    # Extract equation number tag (\tag{X-Y} or \qquad \text{(X-Y)})
     tag = ""
     tag_match = re.search(r"\\tag\{([^{}]+)\}", raw)
     if tag_match:
         tag = f"({tag_match.group(1)})"
-        raw = raw[: tag_match.start()] + raw[tag_match.end() :]
+        raw = (raw[: tag_match.start()] + raw[tag_match.end() :]).strip()
     else:
         qtag_match = re.search(r"\\q?quad\s*\\text\{\((\d+[-–]\d+)\)\}\s*$", raw)
         if qtag_match:
             tag = f"({qtag_match.group(1)})"
             raw = raw[: qtag_match.start()].strip()
 
-    pretty = latex_to_unicode(raw)
-    if tag:
-        pretty = f"{pretty}      {tag}"
+    eq_png = tmp_dir / f"eq_{eq_counter:02d}.png"
+    ok, w_in, _ = render_display_equation_png(raw, eq_png)
 
-    p = doc.add_paragraph()
-    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.paragraph_format.space_before = Pt(6)
-    p.paragraph_format.space_after = Pt(6)
-    set_paragraph_shading(p, FORMULA_BG_HEX)
-    run = p.add_run(pretty)
-    set_run_fonts(run, FONT_BODY_CN, FONT_LATIN, size_pt=10.5, color=BODY_DARK)
+    # Borderless, pure-white 2-column layout table with EXPLICIT fixed tblGrid/tcW (12.86 + 1.80 = 14.66 cm)
+    tbl = doc.add_table(rows=1, cols=2)
+    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    tbl.autofit = False
+    set_table_borderless(tbl)
+
+    row = tbl.rows[0]
+    row._tr.get_or_add_trPr().append(parse_xml(f'<w:cantSplit {nsdecls("w")}/>'))
+    c_eq, c_tag = row.cells[0], row.cells[1]
+    c_eq.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+    c_tag.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+    set_cell_margins(c_eq, top=40, bottom=40, left=30, right=30)
+    set_cell_margins(c_tag, top=40, bottom=40, left=15, right=15)
+    set_cell_borders(c_eq)
+    set_cell_borders(c_tag)
+    _set_table_col_widths(tbl, [12.96, 1.70])
+
+    p_eq = c_eq.paragraphs[0]
+    p_eq.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_eq.paragraph_format.space_before = Pt(2)
+    p_eq.paragraph_format.space_after = Pt(2)
+
+    if ok and eq_png.exists():
+        # Preserve exact natural print width from 300-DPI fontsize=11.5pt, cap cleanly to column width (~12.4 cm = 4.88 in)
+        max_eq_w = 4.85
+        use_w = min(w_in, max_eq_w)
+        p_eq.add_run().add_picture(str(eq_png), width=Inches(use_w))
+    else:
+        add_inline_math_runs(p_eq, raw, base_size=10.5)
+
+    p_tag = c_tag.paragraphs[0]
+    p_tag.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    p_tag.paragraph_format.space_before = Pt(2)
+    p_tag.paragraph_format.space_after = Pt(2)
+    if tag:
+        r_tag = p_tag.add_run(tag)
+        set_run_fonts(r_tag, FONT_BODY_CN, FONT_LATIN, size_pt=10.5)
+
+    spacer = doc.add_paragraph()
+    spacer.paragraph_format.space_before = Pt(0)
+    spacer.paragraph_format.space_after = Pt(2)
 
 
 def add_code_block(doc: Document, code_lines: list[str]) -> None:
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    p.paragraph_format.left_indent = Cm(0.5)
     p.paragraph_format.space_before = Pt(4)
-    p.paragraph_format.space_after = Pt(8)
+    p.paragraph_format.space_after = Pt(6)
     p.paragraph_format.line_spacing = 1.15
-    set_paragraph_shading(p, CODE_BG_HEX)
-    set_paragraph_box_border(p, color_hex="CBD5E1", size=4)
-    text = "\n".join(code_lines)
-    run = p.add_run(text)
-    set_run_fonts(run, FONT_BODY_CN, FONT_MONO, size_pt=8.5, color=CODE_COLOR)
+    run = p.add_run("\n".join(code_lines))
+    set_run_fonts(run, FONT_BODY_CN, FONT_LATIN, size_pt=9.0)
 
 
 # ---------------------------------------------------------------------------
@@ -1048,30 +1535,46 @@ def resolve_image_path(raw_path: str, md_dir: Path, project_root: Path) -> Path:
     return cand_rel
 
 
+def _collect_toc_headings(lines: list[str], start_idx: int) -> list[tuple[int, str]]:
+    """Pre-scan Markdown lines (outside code fences) to build cached TOC entries."""
+    entries: list[tuple[int, str]] = []
+    in_fence = False
+    for line in lines[start_idx:]:
+        s = line.strip()
+        if s.startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        m = re.match(r"^(#{2,4})\s+(.+)$", s)
+        if m:
+            doc_level = len(m.group(1)) - 1  # ## -> 1, ### -> 2, #### -> 3
+            entries.append((doc_level, m.group(2).strip()))
+    return entries
+
+
 def convert_markdown_to_docx(
     md_path: Path,
     docx_path: Path,
     strict: bool = False,
 ) -> dict[str, Any]:
-    """Convert the course design Markdown report into a polished Word document."""
+    """Convert the course design Markdown report into a Hunan University-styled Word document."""
     raw_text = md_path.read_text(encoding="utf-8")
     project_root = md_path.resolve().parent.parent
     md_dir = md_path.resolve().parent
+    assets_dir = project_root / "report" / "assets"
+    assets_dir.mkdir(parents=True, exist_ok=True)
 
-    # Detect TODO placeholders before stripping HTML comments
     todo_matches = re.findall(r"<!--\s*TODO[^>]*-->", raw_text)
     if strict and todo_matches:
         raise RuntimeError(
             f"Strict mode failed: found {len(todo_matches)} unfinished TODO placeholder(s) in {md_path}."
         )
 
-    # Strip HTML comments cleanly
     cleaned_text = re.sub(r"<!--.*?-->", "", raw_text, flags=re.DOTALL)
     lines = cleaned_text.splitlines()
 
-    # Extract cover title & optional subtitle from top H1 / blockquote
     cover_title = "基于传统特征与卷积神经网络融合的图像检索系统"
-    cover_subtitle = "Course Design Report — Content-Based Image Retrieval via Traditional & CNN Feature Fusion"
     start_idx = 0
     for idx, line in enumerate(lines):
         s = line.strip()
@@ -1082,16 +1585,26 @@ def convert_markdown_to_docx(
             start_idx = idx + 1
             break
 
+    # Pre-generate both crisp monochrome diagrams into report/assets/
+    arch_bw_png = assets_dir / "arch_bw.png"
+    dataflow_bw_png = assets_dir / "dataflow_bw.png"
+    render_architecture_diagram_bw(arch_bw_png)
+    render_dataflow_diagram_bw(dataflow_bw_png)
+
+    toc_entries = _collect_toc_headings(lines, start_idx)
+
     doc = Document()
     configure_document(doc)
-    add_cover_page(doc, cover_title, cover_subtitle)
+    add_hnu_cover_page(doc, project_root, cover_title)
+    add_toc_page(doc, toc_entries)
 
     missing_images: list[str] = []
     stats = {"headings": 0, "tables": 0, "images": 0, "formulas": 0, "code_blocks": 0}
+    abstract_rendered = False
 
-    with tempfile.TemporaryDirectory(prefix="report_docx_") as tmp_dir:
+    with tempfile.TemporaryDirectory(prefix="report_docx_eq_") as tmp_dir:
         tmp_path = Path(tmp_dir)
-        arch_idx = 0
+        eq_counter = 0
         i = start_idx
         n = len(lines)
 
@@ -1099,12 +1612,11 @@ def convert_markdown_to_docx(
             line = lines[i]
             stripped = line.strip()
 
-            # Skip empty lines and horizontal rules
             if not stripped or stripped in ("---", "***", "___"):
                 i += 1
                 continue
 
-            # Fenced code / mermaid blocks
+            # Fenced code / math / mermaid blocks
             if stripped.startswith("```"):
                 lang = stripped[3:].strip().lower()
                 i += 1
@@ -1115,29 +1627,46 @@ def convert_markdown_to_docx(
                 i += 1  # consume closing fence
 
                 if lang == "math":
-                    add_display_formula(doc, block_lines)
+                    eq_counter += 1
+                    add_display_formula_block(doc, block_lines, tmp_path, eq_counter)
                     stats["formulas"] += 1
                 elif lang == "mermaid":
-                    arch_idx += 1
-                    arch_png = tmp_path / f"architecture_{arch_idx}.png"
-                    if render_architecture_diagram(arch_png):
-                        add_image_block(
-                            doc,
-                            arch_png,
-                            "图 3-1 基于传统特征与卷积神经网络融合的图像检索系统整体架构图",
-                            missing_images,
-                            width_inches=6.0,
-                        )
-                        stats["images"] += 1
-                    else:
-                        add_code_block(doc, block_lines)
-                        stats["code_blocks"] += 1
+                    # Embed pure black-and-white architecture diagram (图 3-1)
+                    add_image_block(
+                        doc,
+                        arch_bw_png,
+                        "图 3-1 基于传统特征与卷积神经网络融合的图像检索系统整体架构图",
+                        missing_images,
+                        width_inches=5.65,
+                    )
+                    stats["images"] += 1
+
+                    # Immediately follow with a concise transition + pure black-and-white dataflow & fusion diagram (图 3-2)
+                    p_df = doc.add_paragraph()
+                    p_df.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+                    p_df.paragraph_format.first_line_indent = Pt(21)
+                    p_df.paragraph_format.space_before = Pt(2)
+                    p_df.paragraph_format.space_after = Pt(4)
+                    p_df.paragraph_format.line_spacing = 1.35
+                    add_formatted_runs(
+                        p_df,
+                        "为进一步明晰数据在各处理节点间的流转路径、Gallery/Query 防泄露隔离边界以及特征级与分数级双路融合的执行逻辑，图 3-2 给出了本系统的端到端数据流与多特征融合流程图。",
+                        base_size=10.5,
+                    )
+                    add_image_block(
+                        doc,
+                        dataflow_bw_png,
+                        "图 3-2 系统数据流、防泄露隔离与多特征融合流程图",
+                        missing_images,
+                        width_inches=5.65,
+                    )
+                    stats["images"] += 1
                 else:
                     add_code_block(doc, block_lines)
                     stats["code_blocks"] += 1
                 continue
 
-            # Display math block $$ ... $$
+            # Legacy display math $$ ... $$
             if stripped.startswith("$$"):
                 formula_lines: list[str] = []
                 if stripped.endswith("$$") and len(stripped) > 4:
@@ -1156,7 +1685,8 @@ def convert_markdown_to_docx(
                         if tail:
                             formula_lines.append(tail)
                         i += 1
-                add_display_formula(doc, formula_lines)
+                eq_counter += 1
+                add_display_formula_block(doc, formula_lines, tmp_path, eq_counter)
                 stats["formulas"] += 1
                 continue
 
@@ -1165,29 +1695,21 @@ def convert_markdown_to_docx(
             if heading_match:
                 hashes, h_text = heading_match.group(1), heading_match.group(2).strip()
                 level = len(hashes)
-                if level == 1:
-                    doc_level = 1
-                elif level == 2:
-                    doc_level = 1
-                elif level == 3:
-                    doc_level = 2
-                else:
-                    doc_level = 3
+                doc_level = 1 if level <= 2 else (2 if level == 3 else 3)
 
-                # Optional page break before new major chapter (except first chapter)
-                if doc_level == 1 and stats["headings"] > 0 and h_text.startswith("第"):
+                # Start 第 1 章 cleanly right after Abstract page; subsequent chapters flow cleanly
+                # without creating awkward sparse 3-line trailing pages!
+                if doc_level == 1 and stats["headings"] == 0 and abstract_rendered:
                     doc.add_page_break()
 
                 p = doc.add_heading(level=doc_level)
                 p.alignment = WD_ALIGN_PARAGRAPH.LEFT
                 p.paragraph_format.keep_with_next = True
-                size_map = {1: 15.5, 2: 13.0, 3: 11.5}
-                color_map = {1: NAVY_PRIMARY, 2: SLATE_SUBHEAD, 3: BODY_DARK}
+                size_map = {1: 15.0, 2: 12.5, 3: 11.0}
                 add_formatted_runs(
                     p,
                     h_text,
                     base_size=size_map[doc_level],
-                    base_color=color_map[doc_level],
                     base_bold=True,
                     cn_font=FONT_HEAD_CN,
                 )
@@ -1201,7 +1723,7 @@ def convert_markdown_to_docx(
                 caption = img_match.group(1).strip()
                 raw_img_path = img_match.group(2).strip()
                 resolved = resolve_image_path(raw_img_path, md_dir, project_root)
-                add_image_block(doc, resolved, caption, missing_images, width_inches=5.9)
+                add_image_block(doc, resolved, caption, missing_images, width_inches=5.65)
                 stats["images"] += 1
                 i += 1
                 continue
@@ -1219,21 +1741,54 @@ def convert_markdown_to_docx(
                 stats["tables"] += 1
                 continue
 
-            # Blockquote
+            # Blockquote -> Standard Clean Pure-Black Academic Paragraph (NO colored callout box!)
             if stripped.startswith(">"):
                 quote_lines: list[str] = []
                 while i < n and lines[i].strip().startswith(">"):
                     quote_lines.append(re.sub(r"^>\s?", "", lines[i].strip()))
                     i += 1
-                q_p = doc.add_paragraph()
-                q_p.paragraph_format.left_indent = Cm(0.5)
-                q_p.paragraph_format.right_indent = Cm(0.3)
-                q_p.paragraph_format.space_before = Pt(4)
-                q_p.paragraph_format.space_after = Pt(6)
-                q_p.paragraph_format.line_spacing = 1.35
-                set_paragraph_shading(q_p, QUOTE_BG_HEX)
-                set_paragraph_left_border(q_p, ACCENT_HEX, size=18)
-                add_formatted_runs(q_p, " ".join(quote_lines), base_size=10.0, base_color=SLATE_SUBHEAD)
+                q_text = " ".join(quote_lines).strip()
+
+                # Special academic formatting for top Abstract (> **摘要**：...)
+                abs_match = re.match(r"^\*\*摘要\*\*[：:]\s*(.+)$", q_text)
+                if abs_match and not abstract_rendered:
+                    abstract_rendered = True
+                    p_abs_h = doc.add_paragraph()
+                    p_abs_h.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                    p_abs_h.paragraph_format.space_before = Pt(6)
+                    p_abs_h.paragraph_format.space_after = Pt(12)
+                    p_abs_h.paragraph_format.keep_with_next = True
+                    r_ah = p_abs_h.add_run("摘    要")
+                    set_run_fonts(r_ah, FONT_HEAD_CN, FONT_LATIN, size_pt=15.0, bold=True)
+
+                    p_abs = doc.add_paragraph()
+                    p_abs.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+                    p_abs.paragraph_format.first_line_indent = Pt(21)
+                    p_abs.paragraph_format.space_before = Pt(0)
+                    p_abs.paragraph_format.space_after = Pt(10)
+                    p_abs.paragraph_format.line_spacing = 1.4
+                    add_formatted_runs(p_abs, abs_match.group(1).strip(), base_size=10.5)
+
+                    p_kw = doc.add_paragraph()
+                    p_kw.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+                    p_kw.paragraph_format.first_line_indent = Pt(0)
+                    p_kw.paragraph_format.space_before = Pt(4)
+                    p_kw.paragraph_format.space_after = Pt(8)
+                    p_kw.paragraph_format.line_spacing = 1.35
+                    add_formatted_runs(
+                        p_kw,
+                        "**关键词**：图像检索；传统图像特征；卷积神经网络；特征级融合；分数级融合；Faiss 近似最近邻索引",
+                        base_size=10.5,
+                    )
+                else:
+                    # Clean standard black academic note paragraph (no background fill, no colored border)
+                    q_p = doc.add_paragraph()
+                    q_p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+                    q_p.paragraph_format.first_line_indent = Pt(21)
+                    q_p.paragraph_format.space_before = Pt(2)
+                    q_p.paragraph_format.space_after = Pt(5)
+                    q_p.paragraph_format.line_spacing = 1.35
+                    add_formatted_runs(q_p, q_text, base_size=10.5)
                 continue
 
             # Bullet List (- / * / •)
@@ -1243,15 +1798,16 @@ def convert_markdown_to_docx(
                 item_text = bullet_match.group(2).strip()
                 p = doc.add_paragraph()
                 level = min(indent_spaces // 2, 2)
-                p.paragraph_format.left_indent = Cm(0.7 + level * 0.55)
+                p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+                p.paragraph_format.left_indent = Cm(0.75 + level * 0.5)
                 p.paragraph_format.first_line_indent = Cm(-0.35)
-                p.paragraph_format.space_before = Pt(1.5)
-                p.paragraph_format.space_after = Pt(3)
-                p.paragraph_format.line_spacing = 1.35
-                bullet_char = "▪ " if level == 0 else "◦ "
+                p.paragraph_format.space_before = Pt(1)
+                p.paragraph_format.space_after = Pt(2.5)
+                p.paragraph_format.line_spacing = 1.32
+                bullet_char = "• " if level == 0 else "◦ "
                 r_b = p.add_run(bullet_char)
-                set_run_fonts(r_b, FONT_BODY_CN, FONT_LATIN, size_pt=10.0, bold=True, color=NAVY_PRIMARY)
-                add_formatted_runs(p, item_text, base_size=10.5, base_color=BODY_DARK)
+                set_run_fonts(r_b, FONT_BODY_CN, FONT_LATIN, size_pt=10.5, bold=True)
+                add_formatted_runs(p, item_text, base_size=10.5)
                 i += 1
                 continue
 
@@ -1263,29 +1819,30 @@ def convert_markdown_to_docx(
                 item_text = num_match.group(3).strip()
                 p = doc.add_paragraph()
                 level = min(indent_spaces // 2, 2)
-                p.paragraph_format.left_indent = Cm(0.75 + level * 0.55)
-                p.paragraph_format.first_line_indent = Cm(-0.45)
-                p.paragraph_format.space_before = Pt(1.5)
-                p.paragraph_format.space_after = Pt(3)
-                p.paragraph_format.line_spacing = 1.35
+                p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+                p.paragraph_format.left_indent = Cm(0.80 + level * 0.5)
+                p.paragraph_format.first_line_indent = Cm(-0.48)
+                p.paragraph_format.space_before = Pt(1)
+                p.paragraph_format.space_after = Pt(2.5)
+                p.paragraph_format.line_spacing = 1.32
                 r_num = p.add_run(f"{num_label}. ")
-                set_run_fonts(r_num, FONT_BODY_CN, FONT_LATIN, size_pt=10.5, bold=True, color=NAVY_PRIMARY)
-                add_formatted_runs(p, item_text, base_size=10.5, base_color=BODY_DARK)
+                set_run_fonts(r_num, FONT_BODY_CN, FONT_LATIN, size_pt=10.5, bold=False)
+                add_formatted_runs(p, item_text, base_size=10.5)
                 i += 1
                 continue
 
-            # Table caption line (bold line starting with **表 ...)
+            # Table caption line (**表 X-Y ...**)
             if re.match(r"^\*\*表\s*\d+[-–]\d+", stripped):
                 cap_p = doc.add_paragraph()
                 cap_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 cap_p.paragraph_format.space_before = Pt(8)
-                cap_p.paragraph_format.space_after = Pt(4)
+                cap_p.paragraph_format.space_after = Pt(3)
                 cap_p.paragraph_format.keep_with_next = True
-                add_formatted_runs(cap_p, stripped, base_size=9.5, base_color=NAVY_PRIMARY, base_bold=True, cn_font=FONT_HEAD_CN)
+                add_formatted_runs(cap_p, stripped, base_size=9.5, base_bold=True, cn_font=FONT_HEAD_CN)
                 i += 1
                 continue
 
-            # Standard body paragraph (merge consecutive plain lines)
+            # Standard body paragraph
             para_lines = [stripped]
             i += 1
             while i < n:
@@ -1305,11 +1862,11 @@ def convert_markdown_to_docx(
             body_text = " ".join(para_lines)
             p = doc.add_paragraph()
             p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-            p.paragraph_format.first_line_indent = Pt(21)  # 2-character Chinese indent
+            p.paragraph_format.first_line_indent = Pt(21)
             p.paragraph_format.space_before = Pt(0)
-            p.paragraph_format.space_after = Pt(6)
-            p.paragraph_format.line_spacing = 1.45
-            add_formatted_runs(p, body_text, base_size=10.5, base_color=BODY_DARK)
+            p.paragraph_format.space_after = Pt(4)
+            p.paragraph_format.line_spacing = 1.35
+            add_formatted_runs(p, body_text, base_size=10.5)
 
         if strict and missing_images:
             raise FileNotFoundError(
